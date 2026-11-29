@@ -16,8 +16,12 @@ class SubCategoryAndProviderFetchSuccess extends SubCategoryAndProviderState {
     required this.totalProviders,
     this.serviceMinPrice,
     this.serviceMaxPrice,
+    this.providersLoading = false,
   });
 
+  /// True while only cached subcategories are shown and the provider list is
+  /// still being fetched: the page shows a loader, never "no providers".
+  final bool providersLoading;
   final List<SubCategory> subCategoryList;
   final List<Providers> providerList;
   final String totalProviders;
@@ -67,6 +71,9 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
     final double? ratingMin,
     final double? priceMax,
   }) => ProviderRepository.providerListParameter(
+    bookingMode: BookingModeSelection.mode.value,
+    scheduledDate: BookingModeSelection.scheduledDate,
+    scheduledTime: BookingModeSelection.scheduledTime,
     categoryId: categoryID,
     subCategoryId: subCategoryID ?? '',
     filter: providerSortBy ?? '',
@@ -81,8 +88,9 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
   void _show(
     final List<SubCategory> subCategoryList,
     final Map<String, dynamic>? providersData,
-    final String fingerprint,
-  ) {
+    final String fingerprint, {
+    final bool providersLoading = false,
+  }) {
     if (isClosed) return;
     if (state is SubCategoryAndProviderFetchSuccess &&
         fingerprint == _shownFingerprint) {
@@ -98,6 +106,7 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
         totalProviders: providersData?['totalProviders']?.toString() ?? '0',
         serviceMinPrice: providersData?['serviceMinPrice'],
         serviceMaxPrice: providersData?['serviceMaxPrice'],
+        providersLoading: providersLoading,
       ),
     );
   }
@@ -134,14 +143,17 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
 
     final Map<String, dynamic>? cachedSubCategories = subCategoryRepository
         .cachedSubCategory(categoryID: subCategoryKey);
-    final Map<String, dynamic>? cachedProviders = providerRepository
-        .cachedProviderList(providerParameter);
+    final Map<String, dynamic>? cachedProviders =
+        BookingModeSelection.mode.value == BookingMode.instant
+        ? null
+        : providerRepository.cachedProviderList(providerParameter);
     final bool showedCache = cachedSubCategories != null;
     if (showedCache) {
       _show(
         List<SubCategory>.from(cachedSubCategories['subCategoryList']),
         cachedProviders,
         '${cachedSubCategories['fingerprint']}|${cachedProviders?['fingerprint']}',
+        providersLoading: cachedProviders == null,
       );
     } else {
       _shownFingerprint = null;
@@ -169,6 +181,9 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
           sortBy: sortBy,
           ratingMin: ratingMin,
           priceMax: priceMax,
+          bookingMode: BookingModeSelection.mode.value,
+          scheduledDate: BookingModeSelection.scheduledDate,
+          scheduledTime: BookingModeSelection.scheduledTime,
           saveToCache: true,
         )
         .then<Object>((value) => value)
@@ -228,8 +243,10 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
     final int request = ++_latestRequest;
     final String subCategoryPart = _shownFingerprint?.split('|').first ?? '';
 
-    final Map<String, dynamic>? cachedProviders = providerRepository
-        .cachedProviderList(
+    final Map<String, dynamic>? cachedProviders =
+        BookingModeSelection.mode.value == BookingMode.instant
+        ? null
+        : providerRepository.cachedProviderList(
           _providerParameter(
             categoryID: categoryID,
             subCategoryID: subCategoryID,
@@ -263,6 +280,9 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
         sortBy: sortBy,
         ratingMin: ratingMin,
         priceMax: priceMax,
+        bookingMode: BookingModeSelection.mode.value,
+        scheduledDate: BookingModeSelection.scheduledDate,
+        scheduledTime: BookingModeSelection.scheduledTime,
         saveToCache: true,
       );
       if (isClosed || request != _latestRequest) return;

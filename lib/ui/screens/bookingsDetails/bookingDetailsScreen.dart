@@ -1,5 +1,6 @@
 import 'package:e_demand/app/generalImports.dart';
 import 'package:e_demand/cubits/bookingCubits/fetchBookingDetailsCubit.dart';
+import 'package:e_demand/ui/screens/bookingsDetails/widgets/suggestedTimeCard.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/paymentGatewayManager.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/widgets/bookingActionBar.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/rateReviewsScreen.dart';
@@ -374,6 +375,18 @@ class _BookingDetailsState extends State<BookingDetails> {
             servicePrice: isCustomJobRequest ? _customJobService?.price : null,
           ),
           const CustomSizedBox(height: 16),
+          if (booking.hasSuggestedTime) ...[
+            SuggestedTimeCard(
+              booking: booking,
+              onAnswered: (final BookingDetailModel fresh) {
+                setState(() => _bookingDetails = fresh);
+                try {
+                  context.read<BookingCubit>().fetchAllBookings();
+                } catch (_) {}
+              },
+            ),
+            const CustomSizedBox(height: 16),
+          ],
           if (_customJobRatingPromptVisible) ...[
             _buildCustomJobRatingCard(),
             const CustomSizedBox(height: 16),

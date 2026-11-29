@@ -109,6 +109,7 @@ dependencies:
 
   # Shader Effects
   flutter_shader_snap: ^0.0.3
+  firebase_database: ^12.6.1
 
   # Commented out packages (for reference)
   # cupertino_icons: ^1.0.2

@@ -46,6 +46,7 @@ class ApiUrl {
   static String verifyOTP = "${baseUrl}verify_otp";
   static String changeBookingStatus = "${baseUrl}update_order_status";
   static String validateCustomTime = "${baseUrl}check_available_slot";
+  static String getInstantEta = "${baseUrl}get_instant_eta";
   static String getTransactions = "${baseUrl}get_transactions";
   static String deleteUserAccount = "${baseUrl}delete_user_account";
   static String checkProviderAvailability =
@@ -125,6 +126,10 @@ class ApiUrl {
 
   //live tracking
   static String getLiveTrackingData = "${baseUrl}get_live_tracking_data";
+  static String updateCustomerLocation = "${baseUrl}update_customer_location";
+  // Accept (1) / decline (0) the time the provider suggested.
+  static String respondSuggestedTime = "${baseUrl}respond_suggested_time";
+  static String getLiveTrackingToken = "${baseUrl}get_live_tracking_token";
   static String saveHandymanReview = "${baseUrl}save_handyman_review";
   static String deleteHandymanReview = "${baseUrl}delete_handyman_review";
 }

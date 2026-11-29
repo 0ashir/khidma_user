@@ -18,8 +18,14 @@ class ProviderRepository {
     final String? search,
     final String? offset,
     final String? limit,
+    final BookingMode? bookingMode,
+    final String? scheduledDate,
+    final String? scheduledTime,
   }) {
     final Map<String, dynamic> parameter = <String, dynamic>{
+      if (bookingMode != null) 'booking_mode': bookingMode.apiValue,
+      if (bookingMode == BookingMode.scheduled && scheduledDate != null) 'date': scheduledDate,
+      if (bookingMode == BookingMode.scheduled && scheduledTime != null) 'time': scheduledTime,
       ApiParam.latitude: HiveRepository.getLatitude,
       ApiParam.longitude: HiveRepository.getLongitude,
       if (search != null && search.isNotEmpty) ApiParam.search: search.trim(),
@@ -127,12 +133,18 @@ class ProviderRepository {
     final String? search,
     final String? offset,
     final String? limit,
+    final BookingMode? bookingMode,
+    final String? scheduledDate,
+    final String? scheduledTime,
 
     /// Save the response for [cachedProviderList] (category providers page).
     final bool saveToCache = false,
   }) async {
     try {
       final Map<String, dynamic> parameter = providerListParameter(
+        bookingMode: bookingMode,
+        scheduledDate: scheduledDate,
+        scheduledTime: scheduledTime,
         categoryId: categoryId,
         providerIdOrSlug: providerIdOrSlug,
         subCategoryId: subCategoryId,
@@ -159,7 +171,8 @@ class ProviderRepository {
         ),
       );
       final Map<String, dynamic> parsed = _parseProviderList(providers);
-      if (saveToCache) {
+      // Instant ETAs change by the minute: never served from the cache.
+      if (saveToCache && bookingMode != BookingMode.instant) {
         ApiResponseCache.write(
           ApiResponseCache.keyFor(ApiUrl.getProviders, parameter),
           providers,
@@ -169,6 +182,29 @@ class ProviderRepository {
     } catch (e) {
       throw ApiException(e.toString());
     }
+  }
+
+  /// Providers taking scheduled bookings with their first free slot from
+  /// tomorrow (up to 7 days), earliest first. Shown when the Instant list is
+  /// empty ("Next available providers").
+  Future<List<Providers>> fetchNextAvailableProviders({
+    final String? categoryId,
+    final String limit = '10',
+  }) async {
+    final Map<String, dynamic> parameter = providerListParameter(
+      categoryId: categoryId,
+      offset: '0',
+      limit: limit,
+    )..['booking_mode'] = 'next_available';
+    final Map<String, dynamic> response = Map<String, dynamic>.from(
+      await ApiClient.post(
+        url: ApiUrl.getProviders,
+        parameter: parameter,
+        useAuthToken: HiveRepository.getUserToken != '',
+      ),
+    );
+    if (response['error'] == true || response['data'] is! List) return [];
+    return (response['data'] as List).map((e) => Providers.fromJson(e)).toList();
   }
 
   /// This method is used to fetch a single provider's full details

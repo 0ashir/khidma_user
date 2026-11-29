@@ -446,9 +446,13 @@ class CartRepository {
 
     /// Car plate for car services; null when the cart doesn't need one.
     final String? carPlateNumber,
+
+    /// instant | scheduled (null = booking not started from a mode list).
+    final String? bookingMode,
   }) async {
     try {
       final parameter = <String, dynamic>{
+        if (bookingMode != null) 'booking_mode': bookingMode,
         ApiParam.promocodeId: promoCodeId ?? '',
         ApiParam.paymentMethod: paymentMethod,
         ApiParam.addressId: selectedAddressID,

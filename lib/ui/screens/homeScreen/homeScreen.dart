@@ -345,13 +345,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            const Padding(
-              padding: EdgeInsetsDirectional.only(
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
                 bottom: kBottomNavigationBarHeight + 18,
               ),
               child: Align(
                 alignment: Alignment.bottomCenter,
-                child: CartSubDetailsContainer(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // With a cart bar the "on the way" bar sits above it
+                    // (otherwise the bottom navigation draws it).
+                    BlocBuilder<CartCubit, CartState>(
+                      builder: (context, cartState) =>
+                          homeCartBarShowing(cartState)
+                          ? const ActiveTripBar()
+                          : const SizedBox.shrink(),
+                    ),
+                    const CartSubDetailsContainer(),
+                  ],
+                ),
               ),
             ),
           ],

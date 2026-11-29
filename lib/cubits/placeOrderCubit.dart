@@ -63,6 +63,7 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
     final GetAddressModel? billingAddress,
     final bool billingSameAsShipping = false,
     final String? carPlateNumber,
+    final String? bookingMode,
   }) async {
     try {
       emit(PlaceOrderInProgress());
@@ -100,6 +101,7 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
         billingAddress: billingAddress,
         billingSameAsShipping: billingSameAsShipping,
         carPlateNumber: carPlateNumber,
+        bookingMode: bookingMode,
       );
 
       String razorpayOrderId = '';

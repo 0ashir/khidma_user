@@ -24,6 +24,7 @@ class CustomNavigationBarState extends State<CustomNavigationBar>
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     if (state == AppLifecycleState.resumed) {
+      unawaited(ActiveTripController.instance.refresh());
       final backgroundChatMessages = await ChatNotificationsRepository()
           .getBackgroundChatNotificationData();
 
@@ -60,6 +61,8 @@ class CustomNavigationBarState extends State<CustomNavigationBar>
       context.read<SendVerificationCodeCubit>().setInitialState();
     });
     fetchCurrentVersion();
+    // Technician already on the way: show the "on the way" bar right away.
+    unawaited(ActiveTripController.instance.refresh());
 
     if (Routes.globelProviderSlugForDeeplink != '') {
       Navigator.pushNamed(
@@ -151,22 +154,19 @@ class CustomNavigationBarState extends State<CustomNavigationBar>
                         // (no top radius/shadow of its own) so the two read
                         // as one seamless card with a single hairline
                         // divider — matching Figma's combined component.
-                        final hasCartItems =
-                            cartState is CartFetchSuccess &&
-                            (int.tryParse(
-                                      cartState.cartData.totalQuantity ?? '0',
-                                    ) ??
-                                    0) !=
-                                0 &&
-                            (cartState.cartData.cartDetails?.isNotEmpty ??
-                                false);
+                        final hasCartItems = homeCartBarShowing(cartState);
                         final attachedToCartBar =
                             selectedIndexOfBottomNavigationBar.value == 0 &&
                             hasCartItems;
 
                         // Clip the shadow at the bar's bottom edge so it does
                         // not bleed onto the system navigation bar area.
-                        return ClipShadowBottom(
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Home draws it above its cart bar instead.
+                            if (!attachedToCartBar) const ActiveTripBar(),
+                            ClipShadowBottom(
                           child: CustomContainer(
                             width: double.infinity,
                             color: context.colors.backgroundPrimary,
@@ -314,6 +314,8 @@ class CustomNavigationBarState extends State<CustomNavigationBar>
                               ],
                             ),
                           ),
+                        ),
+                          ],
                         );
                       },
                     ),

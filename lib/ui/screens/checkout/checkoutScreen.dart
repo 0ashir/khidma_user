@@ -11,6 +11,7 @@ import 'package:flutter_cashfree_pg_sdk/utils/cfexceptions.dart';
 
 import 'widgets/checkoutBillDetailsCard.dart';
 import 'widgets/checkoutDateSelector.dart';
+import 'widgets/instantEtaCard.dart';
 import 'widgets/checkoutServicesCard.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -112,6 +113,79 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ValueNotifier<bool>(false);
   dynamic selectedDate, selectedTime;
   String? message;
+
+  // ⚡ Instant booking (mode chosen on the category providers page).
+  final InstantEtaRepository _instantEtaRepository = InstantEtaRepository();
+  InstantEtaResult? _instantEta;
+  bool _instantLoading = false;
+  String? _instantKey;
+  int _instantRequest = 0;
+
+  /// Instant applies to a normal cart checkout started from an Instant list.
+  bool get _instantFlow =>
+      widget.isFrom == "cart" && BookingModeSelection.mode.value == BookingMode.instant;
+
+  bool get _instantSelected => _instantFlow && (_instantEta?.available ?? false);
+
+  String get _cartProviderId {
+    final CartState cartState = context.read<CartCubit>().state;
+    if (cartState is CartFetchSuccess && (cartState.cartData.providerId?.isNotEmpty ?? false)) {
+      return cartState.cartData.providerId!;
+    }
+    return widget.providerId;
+  }
+
+  /// Re-checks the instant ETA when the address or the service option changes.
+  void _maybeRefreshInstantEta() {
+    if (!_instantFlow) return;
+    final bool atStore = selectedDeliverableOption == deliverableOptions[1]["title"];
+    if (!atStore && selectedAddress == null) return;
+    if (context.read<CartCubit>().state is! CartFetchSuccess) return;
+    final String key = '$_cartProviderId|$atStore|${atStore ? '' : selectedAddress?.id}';
+    if (key == _instantKey) return;
+    _instantKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((final _) => _refreshInstantEta(atStore));
+  }
+
+  Future<void> _refreshInstantEta(final bool atStore) async {
+    final int request = ++_instantRequest;
+    setState(() => _instantLoading = true);
+    InstantEtaResult result;
+    try {
+      result = await _instantEtaRepository.fetch(
+        providerId: _cartProviderId,
+        atStore: atStore,
+        latitude: selectedAddress?.lattitude?.toString(),
+        longitude: selectedAddress?.longitude?.toString(),
+      );
+    } catch (_) {
+      result = const InstantEtaResult(available: false);
+    }
+    if (!mounted || request != _instantRequest) return;
+    setState(() {
+      _instantLoading = false;
+      _instantEta = result;
+      if (result.available && result.slotDate != null && result.slotTime != null) {
+        // The instant booking uses the slot the server reserved for "now".
+        selectedDate = result.slotDate;
+        selectedTime = result.slotTime;
+        message = null;
+      } else {
+        selectedDate = null;
+        selectedTime = null;
+      }
+    });
+  }
+
+  void _chooseAnotherDateTime() {
+    setState(() {
+      BookingModeSelection.mode.value = BookingMode.scheduled;
+      _instantEta = null;
+      _instantKey = null;
+      selectedDate = null;
+      selectedTime = null;
+    });
+  }
   Promocode? appliedPromocode;
   double promoCodeDiscount = 0;
   bool isBillDetailsExpanded = true;
@@ -540,6 +614,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
+    // 📅 Scheduled from the providers list: pre-fill the slot chosen there.
+    if (widget.isFrom == "cart") {
+      final List<String>? slot = BookingModeSelection.scheduledSlotFor(widget.providerId);
+      if (slot != null) {
+        selectedDate = slot[0];
+        selectedTime = slot[1];
+      }
+    }
     getMyRequests();
     context.read<GetAddressCubit>().fetchAddress();
     getPaymentGatewaySetting();
@@ -1740,6 +1822,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       billingAddress: _effectiveBillingAddress,
       billingSameAsShipping: _billingSameAsShippingFlag,
       carPlateNumber: requiresCarPlate ? carPlate : null,
+      bookingMode: widget.isFrom == "cart" && BookingModeSelection.mode.value != null
+          ? (_instantSelected ? 'instant' : 'scheduled')
+          : null,
     );
   }
 
@@ -2787,7 +2872,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
           ],
-          if (hasCartServices)
+          if (hasCartServices && _instantFlow)
+            Builder(
+              builder: (context) {
+                _maybeRefreshInstantEta();
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: InstantEtaCard(
+                    isLoading: _instantLoading,
+                    result: _instantEta,
+                    onChooseAnotherTime: _chooseAnotherDateTime,
+                  ),
+                );
+              },
+            ),
+          if (hasCartServices && !_instantFlow)
             Padding(
               padding: EdgeInsetsDirectional.only(
                 start: 16.rw(context),

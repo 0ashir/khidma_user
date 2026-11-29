@@ -91,33 +91,41 @@ class _LiveTrackingMiniMapSectionState
                         borderRadius: UiUtils.borderRadiusOf10,
                       );
                     }
-                    return Stack(
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        MiniMapWidget(
-                          orderId: widget.orderId,
-                          handymanLat: state.data.latitude,
-                          handymanLng: state.data.longitude,
-                          orderLat: _orderLat,
-                          orderLng: _orderLng,
-                        ),
-                        Positioned(
-                          top: 8,
-                          right: 8,
-                          child: IgnorePointer(
-                            child: CustomContainer(
-                              padding: const EdgeInsets.all(8),
-                              color: context.colors.backgroundInverse,
-                              borderRadius: 100,
-                              child: CustomSvgPicture(
-                                svgImage: AppAssets.arrowsOutSimple,
-                                height: 24,
-                                width: 24,
-                                color: context.colors.iconInverse,
-                                avoideResponsive: true,
+                        Stack(
+                          children: [
+                            MiniMapWidget(
+                              orderId: widget.orderId,
+                              handymanLat: state.data.latitude,
+                              handymanLng: state.data.longitude,
+                              orderLat: _orderLat,
+                              orderLng: _orderLng,
+                              routePoints: state.data.routePoints,
+                            ),
+                            Positioned(
+                              top: 8,
+                              right: 8,
+                              child: IgnorePointer(
+                                child: CustomContainer(
+                                  padding: const EdgeInsets.all(8),
+                                  color: context.colors.backgroundInverse,
+                                  borderRadius: 100,
+                                  child: CustomSvgPicture(
+                                    svgImage: AppAssets.arrowsOutSimple,
+                                    height: 24,
+                                    width: 24,
+                                    color: context.colors.iconInverse,
+                                    avoideResponsive: true,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
+                        const CustomSizedBox(height: 10),
+                        LiveTrackingEtaBanner(data: state.data, compact: true),
                       ],
                     );
                   },

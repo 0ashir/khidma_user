@@ -1,4 +1,5 @@
 import 'package:e_demand/app/generalImports.dart';
+import 'package:e_demand/ui/widgets/bookingAddressText.dart';
 import 'package:flutter/material.dart';
 
 class BookingDetailSummaryCard extends StatelessWidget {
@@ -261,7 +262,7 @@ class BookingDetailSummaryCard extends StatelessWidget {
                       color: context.colors.textBrand,
                     ),
                     const CustomSizedBox(height: 4),
-                    CustomText(
+                    BookingAddressText(
                       bookingDetails.address ?? '',
                       fontSize: 12,
                       fontWeight: FontWeight.w500,

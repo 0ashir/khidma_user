@@ -1,4 +1,5 @@
 import 'package:e_demand/app/generalImports.dart';
+import 'package:e_demand/ui/screens/category/widgets/bookingModeToggle.dart';
 import 'package:e_demand/ui/screens/homeScreen/widgets/homeHeader.dart'
     show homeText;
 import 'package:flutter/cupertino.dart';
@@ -46,6 +47,11 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
   String? _selectedLeafSubCategoryId;
   SubCategoryAndProviderFetchSuccess? _lastProvidersSuccess;
 
+  /// Empty Instant list: providers with their first free slot from tomorrow.
+  List<Providers>? _nextAvailable;
+  bool _nextLoading = false;
+  String? _nextKey;
+
   String get _appBarTitle =>
       _drillPath.isEmpty ? widget.categoryName : _drillPath.last.name ?? '';
 
@@ -58,6 +64,8 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
   @override
   void initState() {
     super.initState();
+    // ⚡ Instant is the default; the choice stays for the rest of the booking.
+    if (BookingModeSelection.mode.value == null) BookingModeSelection.setInstant();
     _fetch();
   }
 
@@ -86,6 +94,8 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
   }
 
   void _fetch() {
+    _nextKey = null;
+    _nextAvailable = null;
     final SubCategoryAndProviderCubit cubit = context
         .read<SubCategoryAndProviderCubit>();
     if (_selectedLeafSubCategoryId != null) {
@@ -213,6 +223,190 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
     );
   }
 
+  String _tr(final String key, final String fallback) {
+    final String value = key.translate(context: context);
+    return (value.isEmpty || value == key) ? fallback : value;
+  }
+
+  Future<void> _loadNextAvailable() async {
+    final String key = _effectiveCategoryId;
+    if (_nextKey == key) return;
+    _nextKey = key;
+    setState(() => _nextLoading = true);
+    List<Providers> list = [];
+    try {
+      list = await ProviderRepository().fetchNextAvailableProviders(
+        categoryId: key,
+      );
+    } catch (_) {}
+    if (!mounted || _nextKey != key) return;
+    setState(() {
+      _nextAvailable = list;
+      _nextLoading = false;
+    });
+  }
+
+  /// "Book Now" on a next-available provider: switch to Scheduled at that
+  /// provider's slot and open the provider (checkout pre-fills the slot).
+  Future<void> _bookNextAvailable(final Providers provider) async {
+    final ProviderBookingAvailability? a = provider.bookingAvailability;
+    if (a != null && a.slotDate != null && a.slotTime != null) {
+      BookingModeSelection.setScheduled(a.slotDate!, a.slotTime!);
+      BookingModeSelection.rememberSlot(
+        provider.providerId ?? provider.id ?? '',
+        a,
+      );
+    }
+    await Navigator.pushNamed(
+      context,
+      providerRoute,
+      arguments: {'providers': provider, 'providerId': provider.providerId},
+    );
+    if (mounted) _fetch();
+  }
+
+  /// Empty Instant list: the client's message, a "Schedule a Booking" button
+  /// and the providers that can come from tomorrow.
+  Widget _instantEmptyState(final BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadNextAvailable();
+    });
+    final List<Providers> next = _nextAvailable ?? const [];
+    return CustomRefreshIndicator(
+      displacment: 12,
+      onRefreshCallback: () async => _fetch(),
+      child: ListView(
+        padding: EdgeInsetsDirectional.only(
+          start: 16,
+          end: 16,
+          top: 12,
+          bottom: UiUtils.getScrollViewBottomPadding(context),
+        ),
+        children: [
+          CustomContainer(
+            padding: const EdgeInsets.all(16),
+            color: context.colors.backgroundPrimary,
+            borderRadius: UiUtils.borderRadiusOf12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.bolt_rounded, color: context.colors.iconBrand),
+                    const CustomSizedBox(width: 8),
+                    Expanded(
+                      child: CustomText(
+                        _tr('noInstantProvidersTitle', 'No providers available right now'),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: context.colors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+                const CustomSizedBox(height: 6),
+                CustomText(
+                  _tr(
+                    'noInstantProvidersSubtitle',
+                    'Schedule your service for tomorrow or choose another date.',
+                  ),
+                  fontSize: 13,
+                  color: context.colors.textSecondary,
+                ),
+                const CustomSizedBox(height: 14),
+                CustomRoundedButton(
+                  widthPercentage: 1,
+                  height: 44,
+                  showBorder: false,
+                  backgroundColor: context.colors.backgroundBrand,
+                  buttonTitle: _tr('scheduleABooking', 'Schedule a Booking'),
+                  onTap: () async {
+                    if (await pickScheduledDateTime(context)) _fetch();
+                  },
+                ),
+              ],
+            ),
+          ),
+          if (_nextLoading && _nextAvailable == null) ...[
+            const CustomSizedBox(height: 24),
+            Center(
+              child: CustomCircularProgressIndicator(
+                color: context.colors.iconBrand,
+              ),
+            ),
+          ] else if (next.isNotEmpty) ...[
+            const CustomSizedBox(height: 20),
+            CustomText(
+              _tr('nextAvailableProviders', 'Next Available Providers'),
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: context.colors.textPrimary,
+            ),
+            const CustomSizedBox(height: 12),
+            _cardList(
+              context,
+              next
+                  .map(
+                    (final provider) => ProviderCard(
+                      providerDetails: provider,
+                      actionLabel: _tr('bookNow', 'Book Now'),
+                      onTap: () => _bookNextAvailable(provider),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Empty list: explains why for the chosen mode and offers the other one.
+  Widget _emptyState(final BuildContext context) {
+    final BookingMode? mode = BookingModeSelection.mode.value;
+    if (mode == BookingMode.instant) return _instantEmptyState(context);
+    if (mode == null) {
+      return Center(
+        child: NoDataFoundWidget(
+          titleKey: 'noProvidersFound'.translate(context: context),
+          subtitleKey: 'noProvidersFoundSubTitle'.translate(context: context),
+        ),
+      );
+    }
+    final bool instant = mode == BookingMode.instant;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            NoDataFoundWidget(
+              titleKey: instant
+                  ? _tr('noInstantProvidersTitle', 'No provider can come right now')
+                  : _tr('noScheduledProvidersTitle', 'No provider is free at this time'),
+              subtitleKey: instant
+                  ? _tr('noInstantProvidersSubtitle', 'Schedule a date and time instead, providers will confirm your booking.')
+                  : _tr('noScheduledProvidersSubtitle', 'Try another date or time.'),
+            ),
+            const CustomSizedBox(height: 16),
+            CustomRoundedButton(
+              widthPercentage: 0.7,
+              height: 44,
+              showBorder: false,
+              backgroundColor: context.colors.backgroundBrand,
+              buttonTitle: instant
+                  ? _tr('scheduleInstead', 'Schedule instead')
+                  : _tr('changeDateTime', 'Change date & time'),
+              onTap: () async {
+                if (await pickScheduledDateTime(context)) _fetch();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // Tablet shows 2-column cards (20 gap); phone keeps the single column.
   Widget _cardList(final BuildContext context, final List<Widget> cards) =>
       ResponsiveHelper.isTabletDevice(context)
@@ -254,6 +448,8 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                     final SubCategoryAndProviderFetchSuccess? success =
                         _lastProvidersSuccess;
                     if (success == null) return const CustomSizedBox();
+                    // Don't flash "0 providers" before the list arrived.
+                    if (success.providersLoading) return const CustomSizedBox();
                     final String? startingFrom = success.serviceMinPrice;
                     return Row(
                       children: [
@@ -291,6 +487,7 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
             color: context.colors.backgroundSecondary,
             child: Column(
               children: [
+                BookingModeToggle(onChanged: _fetch),
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child:
@@ -335,15 +532,16 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                             );
                           }
                           if (state.providerList.isEmpty) {
-                            return Center(
-                              child: NoDataFoundWidget(
-                                titleKey: 'noProvidersFound'.translate(
-                                  context: context,
+                            // Only cached subcategories so far: keep loading,
+                            // "no providers" only once the server answered.
+                            if (state.providersLoading) {
+                              return Center(
+                                child: CustomCircularProgressIndicator(
+                                  color: context.colors.iconBrand,
                                 ),
-                                subtitleKey: 'noProvidersFoundSubTitle'
-                                    .translate(context: context),
-                              ),
-                            );
+                              );
+                            }
+                            return _emptyState(context);
                           }
                           return CustomRefreshIndicator(
                             displacment: 12,
@@ -378,13 +576,13 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                                   ),
                                   child: _cardList(
                                     context,
-                                    state.providerList
-                                        .map(
-                                          (final provider) => ProviderCard(
-                                            providerDetails: provider,
-                                          ),
-                                        )
-                                        .toList(),
+                                    state.providerList.map((final provider) {
+                                      BookingModeSelection.rememberSlot(
+                                        provider.providerId ?? provider.id ?? '',
+                                        provider.bookingAvailability,
+                                      );
+                                      return ProviderCard(providerDetails: provider);
+                                    }).toList(),
                                   ),
                                 ),
                               ],

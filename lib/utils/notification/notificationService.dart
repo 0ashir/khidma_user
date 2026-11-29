@@ -447,12 +447,11 @@ class NotificationService {
 
         // Update booking status automatically (in background)
         handleBookingStatusUpdate(data);
+        unawaited(ActiveTripController.instance.refresh());
 
-        // Redirect to booking details with bookingId for shimmer loading
-        await UiUtils.rootNavigatorKey.currentState?.pushNamed(
-          bookingDetails,
-          arguments: {'bookingId': bookingId},
-        );
+        // Booking details (shimmer while loading), plus the live map on top
+        // when the technician is on the way.
+        await openLiveTrackingOrDetails(bookingId);
       } catch (_) {}
     } else if (data["type"] == "payment" ||
         data["type"] == "new_booking_confirmation_to_customer" ||
@@ -525,6 +524,8 @@ class NotificationService {
               message.data["type"] == "booking_started" ||
               message.data["type"] == "booking_ended") {
             await handleBookingStatusUpdate(message.data);
+            // Show / hide the "on the way" bar.
+            unawaited(ActiveTripController.instance.refresh());
             // Continue to show notification
           }
 

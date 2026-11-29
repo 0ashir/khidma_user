@@ -47,6 +47,9 @@ class FakeProviders extends ProviderRepository {
     String? search,
     String? offset,
     String? limit,
+    BookingMode? bookingMode,
+    String? scheduledDate,
+    String? scheduledTime,
     bool saveToCache = false,
   }) {
     final c = Completer<Map<String, dynamic>>();

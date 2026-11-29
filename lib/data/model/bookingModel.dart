@@ -253,6 +253,10 @@ class BookingDetailModel {
         json['is_cancelable']?.toString() == '1';
     remarks = json['remarks']?.toString() ?? '';
     carPlateNumber = json['car_plate_number']?.toString() ?? '';
+    final String sd = json['suggested_date']?.toString() ?? '';
+    final String st = json['suggested_time']?.toString() ?? '';
+    suggestedDate = (sd.isEmpty || sd == 'null') ? null : sd;
+    suggestedTime = (st.isEmpty || st == 'null') ? null : st;
     liveTrackingStarted =
         json['live_tracking_started'] == true ||
         json['live_tracking_started']?.toString() == '1';
@@ -414,6 +418,8 @@ class BookingDetailModel {
     data['is_cancelable'] = isCancelable;
     data['remarks'] = remarks;
     data['car_plate_number'] = carPlateNumber;
+    data['suggested_date'] = suggestedDate;
+    data['suggested_time'] = suggestedTime;
     data['live_tracking_started'] = liveTrackingStarted;
     if (customJobRequest != null) {
       data['custom_job_request'] = customJobRequest!.toJson();
@@ -449,6 +455,13 @@ class BookingDetailModel {
   bool? isCancelable;
   String? remarks;
   String? carPlateNumber;
+
+  /// The provider suggested another time (provider-local yyyy-MM-dd / HH:mm:ss);
+  /// the booking waits until the customer accepts or declines it.
+  String? suggestedDate;
+  String? suggestedTime;
+  bool get hasSuggestedTime =>
+      status == 'awaiting' && suggestedDate != null && suggestedTime != null;
   bool? liveTrackingStarted;
   BookingCustomJobRequest? customJobRequest;
 

@@ -112,6 +112,10 @@ class Providers {
         ..shiftsByDay = d.shiftsByDay;
 
   Providers.fromJson(final Map<String?, dynamic> json) {
+    bookingAvailability = ProviderBookingAvailability.fromJson(
+      json["booking_mode"]?.toString(),
+      json["availability"],
+    );
     id = json["id"]?.toString() ?? "0";
     providerId = json["id"]?.toString() ?? "0";
     companyName = json["company_name"]?.toString() ?? '';
@@ -395,6 +399,9 @@ class Providers {
   String? providerType;
   String? startingPrice;
   NextAvailableSlot? nextAvailableSlot;
+
+  /// ⚡ Instant ETA / 📅 scheduled slot (only in booking_mode lists).
+  ProviderBookingAvailability? bookingAvailability;
 }
 
 class NextAvailableSlot {

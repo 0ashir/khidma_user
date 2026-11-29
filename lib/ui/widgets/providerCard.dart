@@ -10,7 +10,11 @@ class ProviderCard extends StatelessWidget {
     this.onTap,
     this.width,
     this.height,
+    this.actionLabel,
   });
+
+  /// Optional full-width button under the card (e.g. "Book Now"); runs [onTap].
+  final String? actionLabel;
 
   final Providers providerDetails;
   final String? highlightStat;
@@ -19,7 +23,43 @@ class ProviderCard extends StatelessWidget {
   final double? width;
   final double? height;
 
+  String _tr(final BuildContext context, final String key, final String fallback) {
+    final String value = key.translate(context: context);
+    return (value.isEmpty || value == key) ? fallback : value;
+  }
+
   String? _nextAvailableText(final BuildContext context) {
+    final ProviderBookingAvailability? a = providerDetails.bookingAvailability;
+    if (a != null && a.mode == BookingMode.instant && a.hasEta) {
+      final String range = '${a.etaMin}\u2013${a.etaMax} ${_tr(context, 'minLbl', 'min')}';
+      return a.isAtStore
+          ? '\u26A1 ${_tr(context, 'readyIn', 'Ready in')} $range \u00B7 ${_tr(context, 'visitShop', 'Visit shop')}'
+          : '\u26A1 ${_tr(context, 'arrivesIn', 'Arrives in')} $range';
+    }
+    if (a != null && a.mode == BookingMode.scheduled && a.slotDate != null && a.slotTime != null) {
+      String day;
+      try {
+        final DateTime d = DateTime.parse(a.slotDate!);
+        final DateTime now = DateTime.now();
+        final bool isTomorrow = DateUtils.isSameDay(d, DateTime(now.year, now.month, now.day + 1));
+        day = d.isToday()
+            ? 'today'.translate(context: context)
+            : isTomorrow
+            ? _tr(context, 'tomorrowLbl', 'Tomorrow')
+            : a.slotDate!.formatDate();
+      } catch (_) {
+        day = a.slotDate!;
+      }
+      String time;
+      try {
+        time = a.slotTime!.formatTime();
+      } catch (_) {
+        time = a.slotTime!;
+      }
+      return a.isNextAvailable
+          ? '\u{1F4C5} ${_tr(context, 'nextAvailableLbl', 'Next available')}: $day, $time'
+          : '\u{1F4C5} ${_tr(context, 'availableAt', 'Available')} $day, $time';
+    }
     final NextAvailableSlot? slot = providerDetails.nextAvailableSlot;
     if (slot == null ||
         (slot.date ?? '').isEmpty ||
@@ -451,6 +491,22 @@ class ProviderCard extends StatelessWidget {
                   )
                 : _buildPlainHeader(context),
             _buildFooter(context),
+            if (actionLabel != null)
+              Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: showBanner ? 12 : 0,
+                  end: showBanner ? 12 : 0,
+                  bottom: showBanner ? 12 : 0,
+                ),
+                child: CustomRoundedButton(
+                  widthPercentage: 1,
+                  height: 44,
+                  showBorder: false,
+                  backgroundColor: context.colors.backgroundBrand,
+                  buttonTitle: actionLabel,
+                  onTap: onTap,
+                ),
+              ),
           ],
         ),
       ),
