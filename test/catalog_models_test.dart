@@ -1,3 +1,4 @@
+import 'package:e_demand/data/model/allCategoryModel.dart';
 import 'package:e_demand/data/model/countrySettingsModel.dart';
 import 'package:e_demand/data/model/serviceModel.dart';
 import 'package:e_demand/data/model/sectionModel.dart';
@@ -5,6 +6,37 @@ import 'package:e_demand/data/model/sliderImagesModel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('catalog tree preserves backend group and child data', () {
+    final group = AllCategoryModel.fromJson({
+      'id': 22,
+      'slug': 'car-care-services',
+      'category_name': 'Car Care Services',
+      'image': 'https://example.test/group.jpg',
+      'children': [
+        {
+          'id': 6,
+          'slug': 'car-wash',
+          'name': 'Car Wash',
+          'image': 'https://example.test/wash.jpg',
+          'services_count': 16,
+          'total_providers': 2,
+        },
+        {
+          'id': 27,
+          'slug': 'headlight-restoration',
+          'name': 'Headlight Restoration',
+          'services_count': 0,
+          'total_providers': 0,
+        },
+      ],
+    });
+
+    expect(group.slug, 'car-care-services');
+    expect(group.subCategories!.first.image, 'https://example.test/wash.jpg');
+    expect(group.subCategories!.first.totalProviders, 2);
+    expect(group.subCategories!.last.servicesCount, 0);
+  });
+
   test('service preserves translated provider name independently of title', () {
     final service = Services.fromJson({
       'title': 'Home cleaning',

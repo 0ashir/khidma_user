@@ -13,7 +13,9 @@ class SubCategory {
 
   SubCategory.fromJson(final Map<String, dynamic> json)
     : id = json["id"]?.toString() ?? '',
-      name = json["name"]?.toString() ?? '',
+      name = (json["translated_name"]?.toString() ?? '').isNotEmpty
+          ? json["translated_name"].toString()
+          : json["name"]?.toString() ?? '',
       slug = json["slug"]?.toString() ?? '',
       darkBackgroundColor = json["dark_color"]?.toString() ?? '',
       lightBackgroundColor = json["light_color"]?.toString() ?? '',

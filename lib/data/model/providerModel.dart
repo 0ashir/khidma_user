@@ -133,8 +133,10 @@ class Providers {
         ? json["translated_partner_name"].toString()
         : partnerName;
 
-    image =
-        json["profile_image"]?.toString() ?? json["image"]?.toString() ?? '';
+    // Some endpoints send profile_image as "" and the real URL in image.
+    image = (json["profile_image"]?.toString() ?? '').isNotEmpty
+        ? json["profile_image"].toString()
+        : (json["image"]?.toString() ?? '');
     about = json["about"]?.toString() ?? '';
     translatedAbout = (json["translated_about"]?.toString() ?? '').isNotEmpty
         ? json["translated_about"]!.toString()

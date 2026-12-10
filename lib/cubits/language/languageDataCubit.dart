@@ -24,7 +24,11 @@ class GetLanguageDataError extends LanguageDataState {
 }
 
 class LanguageDataCubit extends Cubit<LanguageDataState> {
-  LanguageDataCubit() : super(LanguageDataInitial());
+  LanguageDataCubit({SettingRepository? settingRepository})
+    : _settingRepository = settingRepository ?? SettingRepository(),
+      super(LanguageDataInitial());
+
+  final SettingRepository _settingRepository;
 
   /// Load English language data from local assets as fallback
   Future<Map<String, dynamic>> _loadFallbackEnglishData() async {
@@ -37,6 +41,21 @@ class LanguageDataCubit extends Cubit<LanguageDataState> {
       // Return empty map if even local file fails to load
       return {};
     }
+  }
+
+  Future<Map<String, dynamic>> _loadFallbackLanguageData(
+    String languageCode,
+  ) async {
+    final fallbackData = await _loadFallbackEnglishData();
+    if (!AppLocalization.isArabicLanguageCode(languageCode)) {
+      return fallbackData;
+    }
+
+    final arabicData =
+        json.decode(await rootBundle.loadString('assets/languages/ar.json'))
+            as Map<String, dynamic>;
+    fallbackData.addAll(arabicData);
+    return fallbackData;
   }
 
   /// Creates fallback English language object
@@ -91,15 +110,19 @@ class LanguageDataCubit extends Cubit<LanguageDataState> {
       }
 
       // Fetch from API only when needed
-      final jsonData = await SettingRepository().getLanguageJsonData(
+      final jsonData = await _settingRepository.getLanguageJsonData(
         languageData.languageCode,
       );
 
       // Check if data is empty
       if (jsonData.isEmpty) {
-        // Use fallback English from local assets
-        final fallbackData = await _loadFallbackEnglishData();
-        final fallbackLanguage = _createFallbackEnglishLanguage();
+        final fallbackData = await _loadFallbackLanguageData(
+          languageData.languageCode,
+        );
+        final fallbackLanguage =
+            AppLocalization.isArabicLanguageCode(languageData.languageCode)
+            ? languageData
+            : _createFallbackEnglishLanguage();
         _setTimeagoLocale(fallbackLanguage.languageCode, fallbackData);
         ClarityService.logAction(ClarityActions.languageChanged, {
           'language_code': fallbackLanguage.languageCode,
@@ -161,9 +184,13 @@ class LanguageDataCubit extends Cubit<LanguageDataState> {
         return;
       }
 
-      // Last resort: Load English from local assets
-      final fallbackData = await _loadFallbackEnglishData();
-      final fallbackLanguage = _createFallbackEnglishLanguage();
+      final fallbackData = await _loadFallbackLanguageData(
+        languageData.languageCode,
+      );
+      final fallbackLanguage =
+          AppLocalization.isArabicLanguageCode(languageData.languageCode)
+          ? languageData
+          : _createFallbackEnglishLanguage();
       _setTimeagoLocale(fallbackLanguage.languageCode, fallbackData);
       ClarityService.logAction(ClarityActions.languageChanged, {
         'language_code': fallbackLanguage.languageCode,

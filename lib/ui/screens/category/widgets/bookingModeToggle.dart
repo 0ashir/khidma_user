@@ -11,9 +11,10 @@ String _tr(final BuildContext context, final String key, final String fallback) 
 /// Returns true when one was chosen.
 Future<bool> pickScheduledDateTime(final BuildContext context) async {
   final DateTime now = DateTime.now();
-  // Scheduled bookings: from tomorrow up to 7 days ahead (today = Instant).
-  final DateTime first = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
-  final DateTime last = first.add(const Duration(days: 6));
+  // Scheduled bookings: from today up to 7 days ahead. Today's times still
+  // respect each provider's minimum notice (checked by the server).
+  final DateTime first = DateTime(now.year, now.month, now.day);
+  final DateTime last = first.add(const Duration(days: 7));
   final DateTime? initialDate = BookingModeSelection.scheduledDate != null
       ? DateTime.tryParse(BookingModeSelection.scheduledDate!)
       : null;

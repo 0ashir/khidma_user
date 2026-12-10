@@ -7,6 +7,7 @@ class ProviderServicesContainer extends StatefulWidget {
   final String isProviderAvailableAtLocation;
   final String? selectedCategoryId;
   final String? selectedCategoryName;
+  final Map<String, String> translatedCategoryNames;
   final VoidCallback? onClearCategoryFilter;
   final ServiceFilterModel? filter;
   final VoidCallback? onClearFilter;
@@ -17,6 +18,7 @@ class ProviderServicesContainer extends StatefulWidget {
     required this.isProviderAvailableAtLocation,
     this.selectedCategoryId,
     this.selectedCategoryName,
+    this.translatedCategoryNames = const {},
     this.onClearCategoryFilter,
     this.filter,
     this.onClearFilter,
@@ -131,7 +133,7 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
         children: [
           Expanded(
             child: CustomText(
-              '${group.categoryName} (${group.totalServices})',
+              '${widget.translatedCategoryNames[group.categoryId] ?? group.categoryName} (${group.totalServices})',
               maxLines: 1,
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -203,37 +205,6 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
     );
   }
 
-  Widget _activeCategoryFilterChip(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: CustomInkWellContainer(
-          borderRadius: BorderRadius.circular(UiUtils.borderRadiusOf12),
-          onTap: widget.onClearCategoryFilter,
-          child: CustomContainer(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            color: context.colors.backgroundBrandSubtle,
-            borderRadius: UiUtils.borderRadiusOf12,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 6,
-              children: [
-                CustomText(
-                  widget.selectedCategoryName ?? '',
-                  maxLines: 1,
-                  fontSize: 14,
-                  color: context.colors.textBrand,
-                ),
-                Icon(Icons.close, size: 16, color: context.colors.iconBrand),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _serviceItem(BuildContext context, Services service) {
     final String? serviceProviderName =
         (service.translatedPartnerName ?? '').isNotEmpty
@@ -253,7 +224,7 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
       durationType: service.durationType,
       addButtonBackgroundColor: context.colors.backgroundBrandSubtle,
       numberOfMembersRequired: service.numberOfMembersRequired,
-      averageRating: service.averageRating ?? service.rating,
+      averageRating: null, // Ratings stay hidden in the provider's service list.
       maximumAllowedQuantity:
           int.tryParse(service.maxQuantityAllowed ?? '0') ?? 0,
       isProviderAvailableAtLocation: widget.isProviderAvailableAtLocation,
@@ -367,7 +338,8 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
 
     final List<Widget> items = [];
     if (selectedId != null) {
-      items.add(_activeCategoryFilterChip(context));
+      // No active-filter tag: the highlighted subcategory card already
+      // shows the selection, and "All" clears it.
       if (pinnedIndex == -1) {
         items.add(
           Padding(

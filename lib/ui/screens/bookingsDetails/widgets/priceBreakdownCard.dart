@@ -18,10 +18,19 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
     return (double.tryParse(value.replaceAll(',', '')) ?? 0) > 0;
   }
 
+  // Card gateways show as a generic "Online" label instead of the provider name.
+  String _paymentMethodLabel(BuildContext context, String? method) {
+    final m = (method ?? '').trim().toLowerCase();
+    if (m.isEmpty) return '';
+    final String? fixed = paymentMethodLabel(context, m);
+    if (fixed != null) return fixed;
+    return m.translate(context: context);
+  }
+
   String _paymentIcon(final String method) {
     switch (method.toLowerCase()) {
       case 'stripe':
-        return AppAssets.stripe;
+        return AppAssets.card;
       case 'razorpay':
         return AppAssets.razorpay;
       case 'paystack':
@@ -323,7 +332,7 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
                               children: [
                                 Flexible(
                                   child: CustomText(
-                                    '${'paymentMode'.translate(context: context)} : ${booking.paymentMethod ?? ''}',
+                                    '${'paymentMode'.translate(context: context)} : ${_paymentMethodLabel(context, booking.paymentMethod)}',
                                     fontSize: 12,
                                     fontWeight: FontWeight.w400,
                                     color: context.colors.textSecondary,
@@ -521,7 +530,7 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
                         ),
                         const CustomSizedBox(height: 4),
                         CustomText(
-                          booking.paymentMethod ?? '',
+                          _paymentMethodLabel(context, booking.paymentMethod),
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: context.colors.textPrimary,

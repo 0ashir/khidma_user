@@ -12,6 +12,7 @@ import 'package:flutter_cashfree_pg_sdk/utils/cfexceptions.dart';
 import 'widgets/checkoutBillDetailsCard.dart';
 import 'widgets/checkoutDateSelector.dart';
 import 'widgets/instantEtaCard.dart';
+import 'widgets/paymentMethodSelector.dart';
 import 'widgets/checkoutServicesCard.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -123,13 +124,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   /// Instant applies to a normal cart checkout started from an Instant list.
   bool get _instantFlow =>
-      widget.isFrom == "cart" && BookingModeSelection.mode.value == BookingMode.instant;
+      widget.isFrom == "cart" &&
+      BookingModeSelection.mode.value == BookingMode.instant;
 
-  bool get _instantSelected => _instantFlow && (_instantEta?.available ?? false);
+  bool get _instantSelected =>
+      _instantFlow && (_instantEta?.available ?? false);
 
   String get _cartProviderId {
     final CartState cartState = context.read<CartCubit>().state;
-    if (cartState is CartFetchSuccess && (cartState.cartData.providerId?.isNotEmpty ?? false)) {
+    if (cartState is CartFetchSuccess &&
+        (cartState.cartData.providerId?.isNotEmpty ?? false)) {
       return cartState.cartData.providerId!;
     }
     return widget.providerId;
@@ -138,13 +142,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   /// Re-checks the instant ETA when the address or the service option changes.
   void _maybeRefreshInstantEta() {
     if (!_instantFlow) return;
-    final bool atStore = selectedDeliverableOption == deliverableOptions[1]["title"];
+    final bool atStore =
+        selectedDeliverableOption == deliverableOptions[1]["title"];
     if (!atStore && selectedAddress == null) return;
     if (context.read<CartCubit>().state is! CartFetchSuccess) return;
-    final String key = '$_cartProviderId|$atStore|${atStore ? '' : selectedAddress?.id}';
+    final String key =
+        '$_cartProviderId|$atStore|${atStore ? '' : selectedAddress?.id}';
     if (key == _instantKey) return;
     _instantKey = key;
-    WidgetsBinding.instance.addPostFrameCallback((final _) => _refreshInstantEta(atStore));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (final _) => _refreshInstantEta(atStore),
+    );
   }
 
   Future<void> _refreshInstantEta(final bool atStore) async {
@@ -165,7 +173,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() {
       _instantLoading = false;
       _instantEta = result;
-      if (result.available && result.slotDate != null && result.slotTime != null) {
+      if (result.available &&
+          result.slotDate != null &&
+          result.slotTime != null) {
         // The instant booking uses the slot the server reserved for "now".
         selectedDate = result.slotDate;
         selectedTime = result.slotTime;
@@ -186,6 +196,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       selectedTime = null;
     });
   }
+
   Promocode? appliedPromocode;
   double promoCodeDiscount = 0;
   bool isBillDetailsExpanded = true;
@@ -616,7 +627,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.initState();
     // 📅 Scheduled from the providers list: pre-fill the slot chosen there.
     if (widget.isFrom == "cart") {
-      final List<String>? slot = BookingModeSelection.scheduledSlotFor(widget.providerId);
+      final List<String>? slot = BookingModeSelection.scheduledSlotFor(
+        widget.providerId,
+      );
       if (slot != null) {
         selectedDate = slot[0];
         selectedTime = slot[1];
@@ -1822,7 +1835,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       billingAddress: _effectiveBillingAddress,
       billingSameAsShipping: _billingSameAsShippingFlag,
       carPlateNumber: requiresCarPlate ? carPlate : null,
-      bookingMode: widget.isFrom == "cart" && BookingModeSelection.mode.value != null
+      bookingMode:
+          widget.isFrom == "cart" && BookingModeSelection.mode.value != null
           ? (_instantSelected ? 'instant' : 'scheduled')
           : null,
     );
@@ -1987,6 +2001,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
     );
   }
+
+  String _paymentText(String key, String fallback) {
+    final translated = key.translate(context: context);
+    return translated == key || translated.isEmpty ? fallback : translated;
+  }
+
+  Widget buildInlinePaymentMethods() => PaymentMethodSelector(
+    methods: enabledPaymentMethods,
+    selectedMethod: selectedPaymentMethod,
+    onSelected: (type) {
+      setState(() => selectedPaymentMethod = type);
+      paymentButtonName.value = type == 'cod' ? 'bookService' : 'makePayment';
+    },
+  );
 
   double _computeOnlinePaymentAmount() => widget.isFrom == 'customJobRequest'
       ? double.parse(
@@ -2250,11 +2278,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         final BuildContext context,
                         final ValidateCustomTimeState validateCustomTimeState,
                       ) {
-                        final bool isCustomJobRequest =
-                            widget.isFrom == "customJobRequest";
-                        final bool showPaymentOptionsPill =
-                            computeShowPaymentOptions(isCustomJobRequest) &&
-                            enabledPaymentMethods.isNotEmpty;
                         return CustomContainer(
                           boxShadow: [
                             BoxShadow(
@@ -2373,14 +2396,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   }
                                 },
                                 widthPercentage: 1,
-                                backgroundColor: context.colors.backgroundBrand,
-                                buttonTitle: selectedPaymentMethod == "cod"
-                                    ? 'bookService'.translate(context: context)
-                                    : '${'pay'.translate(context: context)} ${_computeOnlinePaymentAmount().toStringAsFixed(2).countryPriceFormat(context)}',
+                                backgroundColor: const Color(0xFF1438F5),
+                                buttonTitle: _paymentText(
+                                  'confirmBooking',
+                                  'Confirm Booking',
+                                ),
                                 showBorder: false,
-                                radius: UiUtils.borderRadiusOf12,
-                                textSize: 16,
-                                fontWeight: FontWeight.w500,
+                                radius: 9,
+                                height: 50,
+                                textSize: 15,
+                                fontWeight: FontWeight.w700,
                                 child:
                                     state is PlaceOrderInProgress ||
                                         checkProviderAvailabilityState
@@ -2393,16 +2418,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                               context.colors.textInverseLight,
                                         ),
                                       )
-                                    : null,
+                                    : Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(
+                                            Icons.lock_rounded,
+                                            color: Colors.white,
+                                            size: 18,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            _paymentText(
+                                              'confirmBooking',
+                                              'Confirm Booking',
+                                            ),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                               );
-                              if (!showPaymentOptionsPill) return payButton;
-                              return Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  buildPayUsingPill(),
-                                  const CustomSizedBox(width: 12),
-                                  Expanded(child: payButton),
-                                ],
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [payButton],
                               );
                             },
                           ),
@@ -3339,6 +3381,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               },
             ),
           ],
+          if (enabledPaymentMethods.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: buildInlinePaymentMethods(),
+            ),
         ],
       ),
     );

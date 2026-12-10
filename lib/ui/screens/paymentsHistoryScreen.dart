@@ -259,7 +259,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
             ],
             _buildFieldRow(
               'paymentMode'.translate(context: context),
-              (payment.type ?? '').capitalize(),
+              paymentMethodLabel(context, payment.type) ??
+                  (payment.type ?? '').capitalize(),
             ),
             const CustomSizedBox(height: 12),
             _buildDivider(),

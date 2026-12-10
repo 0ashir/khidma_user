@@ -14,7 +14,14 @@ class ServiceStatusRow extends StatelessWidget {
 
   bool get _hasHandymen => bookingDetails.assignedHandymen?.isNotEmpty ?? false;
 
-  String _titleFor(final BuildContext context, final String status) {
+  String _titleFor(final BuildContext context, final String status) =>
+      BookingStatusChip.arabicStatusFallback(
+        context,
+        status,
+        _rawTitleFor(context, status),
+      );
+
+  String _rawTitleFor(final BuildContext context, final String status) {
     switch (status) {
       case 'on_the_way':
         return (_hasHandymen ? 'handymenOnTheWay' : 'providerOnTheWay')

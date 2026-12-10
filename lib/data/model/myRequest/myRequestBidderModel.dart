@@ -40,7 +40,10 @@ class CustomJob {
     orderId = json['order_id']?.toString() ?? '';
     title = json['title']?.toString() ?? '';
     description = json['description']?.toString() ?? '';
-    categoryName = json['category_name']?.toString() ?? '';
+    // Arabic (or other selected-language) name when the API sends one.
+    categoryName = (json['translated_category_name']?.toString() ?? '').isNotEmpty
+        ? json['translated_category_name'].toString()
+        : json['category_name']?.toString() ?? '';
     status = json['status']?.toString() ?? '';
     startDateTime = json['start_date_time']?.toString() ?? '';
     endDateTime = json['end_date_time']?.toString() ?? '';

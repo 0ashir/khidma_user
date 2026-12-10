@@ -64,14 +64,44 @@ class BookingStatusChip extends StatelessWidget {
   /// shared with anything else that needs to show a status as text (e.g.
   /// the status-timeline row) without duplicating this mapping.
   static String labelFor(final BuildContext context, final String status) {
+    final String label;
     switch (status) {
       case 'on_the_way':
-        return 'onTheWay'.translate(context: context);
+        label = 'onTheWay'.translate(context: context);
       case 'booking_ended':
-        return 'booking_ended'.translate(context: context);
+        label = 'booking_ended'.translate(context: context);
       default:
-        return status.translate(context: context);
+        label = status.translate(context: context);
     }
+    return arabicStatusFallback(context, status, label);
+  }
+
+  /// Arabic status names used when the language file gives no Arabic.
+  static const Map<String, String> arabicStatusNames = {
+    'awaiting': 'بانتظار التأكيد',
+    'assigned': 'تم التعيين',
+    'accepted': 'مقبول',
+    'confirmed': 'مؤكد',
+    'on_the_way': 'في الطريق',
+    'arrived': 'وصل',
+    'started': 'بدأ',
+    'rescheduled': 'أعيدت جدولته',
+    'booking_ended': 'انتهى الحجز',
+    'completed': 'مكتمل',
+    'rejected': 'مرفوض',
+    'cancelled': 'ملغي',
+  };
+
+  /// Returns [label], or the Arabic status name when the app is in Arabic
+  /// and [label] has no Arabic in it.
+  static String arabicStatusFallback(
+    final BuildContext context,
+    final String status,
+    final String label,
+  ) {
+    if (Localizations.localeOf(context).languageCode != 'ar') return label;
+    if (RegExp('[؀-ۿ]').hasMatch(label)) return label;
+    return arabicStatusNames[status.toLowerCase()] ?? label;
   }
 
   @override

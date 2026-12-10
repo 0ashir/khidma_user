@@ -1,7 +1,7 @@
 import 'package:e_demand/app/generalImports.dart';
 
 /// Disk cache of raw API responses for stale-while-revalidate screens (home,
-/// category providers): show the last response instantly, refresh in the
+/// categories, category providers): show the last response instantly, refresh in the
 /// background, and only touch the UI when the data actually changed.
 ///
 /// Entries are keyed by URL + parameters + language + signed-in user, so a
@@ -54,14 +54,19 @@ class ApiResponseCache {
   }
 
   /// Cached response body, or null when missing, expired or unreadable.
-  static Map<String, dynamic>? read(final String key) {
+  /// The category catalog can opt into an older entry while it refreshes.
+  static Map<String, dynamic>? read(
+    final String key, {
+    final bool allowExpired = false,
+  }) {
     if (key.isEmpty) return null;
     final dynamic entry = _box?.get(key);
     if (entry is! Map) return null;
     try {
       final int savedAt = entry['savedAt'] as int;
-      if (DateTime.now().millisecondsSinceEpoch - savedAt >
-          maxAge.inMilliseconds) {
+      if (!allowExpired &&
+          DateTime.now().millisecondsSinceEpoch - savedAt >
+              maxAge.inMilliseconds) {
         return null;
       }
       return Map<String, dynamic>.from(

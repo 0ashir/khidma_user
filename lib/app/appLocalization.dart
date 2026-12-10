@@ -15,6 +15,7 @@ class AppLocalization {
   /// Bundled English strings, read once at startup by [preloadBundled] so
   /// [loadSync] never has to wait on the asset bundle.
   static Map<String, dynamic>? _bundledJson;
+  static Map<String, dynamic>? _arabicCheckoutJson;
 
   /// Call during app bootstrap (behind the brand splash). Without it the first
   /// [Localizations] load is async and MaterialApp paints an empty (black)
@@ -22,6 +23,9 @@ class AppLocalization {
   static Future<void> preloadBundled() async {
     _bundledJson ??= json.decode(
       await rootBundle.loadString('assets/languages/en.json'),
+    );
+    _arabicCheckoutJson ??= json.decode(
+      await rootBundle.loadString('assets/languages/ar.json'),
     );
   }
 
@@ -33,7 +37,12 @@ class AppLocalization {
         ? Map<String, dynamic>.from(cached)
         : _bundledJson;
     if (mappedJson == null) return false;
-    _localizedValues = mappedJson.map(
+    final values = Map<String, dynamic>.from(mappedJson);
+    if (isArabicLanguageCode(locale.languageCode) &&
+        _arabicCheckoutJson != null) {
+      values.addAll(_arabicCheckoutJson!);
+    }
+    _localizedValues = values.map(
       (key, value) => MapEntry(key, value.toString()),
     );
     return true;
@@ -48,6 +57,15 @@ class AppLocalization {
 
   String? getTranslatedValues(String? key) {
     return _localizedValues[key!];
+  }
+
+  static bool isArabicLanguageCode(String languageCode) {
+    final normalizedCode = languageCode.trim().toLowerCase().replaceAll(
+      '_',
+      '-',
+    );
+    final baseCode = normalizedCode.split('-').first;
+    return const {'ar', 'ara', 'arb', 'arabic'}.contains(baseCode);
   }
 
   static const LocalizationsDelegate<AppLocalization> delegate =

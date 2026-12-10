@@ -72,6 +72,7 @@ class GetLiveTrackingDataCubit extends Cubit<GetLiveTrackingDataState> {
       _repository.stopCustomerLocation(orderId: orderId).catchError((_) {});
     }
   }
+
   static const Duration _shareInterval = Duration(seconds: 15);
   static const Duration _fastPoll = Duration(seconds: 4);
   static const Duration _slowPoll = Duration(seconds: 15);
@@ -81,6 +82,9 @@ class GetLiveTrackingDataCubit extends Cubit<GetLiveTrackingDataState> {
   Timer? _shareTimer;
   LiveTrackingDataModel? _lastKnownData;
   VoidCallback? onTransientError;
+  bool _fetching = false;
+  int _consecutiveFailures = 0;
+  DateTime? _lastWarningAt;
   bool _sharing = false;
   bool _isRealtime = false;
   bool _connecting = false;
@@ -114,11 +118,14 @@ class GetLiveTrackingDataCubit extends Cubit<GetLiveTrackingDataState> {
   }
 
   Future<void> _fetch(String orderId) async {
+    if (_fetching || isClosed) return;
+    _fetching = true;
     if (_lastKnownData == null && state is! GetLiveTrackingDataLoading) {
       if (!isClosed) emit(GetLiveTrackingDataLoading());
     }
     try {
       final data = await _repository.getLiveTrackingData(orderId: orderId);
+      _consecutiveFailures = 0;
       final bool firstData = _lastKnownData == null;
       // Real time is usually ahead of the poll: keep its newer position.
       _lastKnownData = _isRealtime && _lastKnownData != null
@@ -144,9 +151,19 @@ class GetLiveTrackingDataCubit extends Cubit<GetLiveTrackingDataState> {
       if (_lastKnownData == null && !isClosed) {
         emit(GetLiveTrackingDataFailure(e.toString()));
       } else {
-        // Keep last known position; notify caller so it can show a snackbar.
-        onTransientError?.call();
+        _consecutiveFailures++;
+        final now = DateTime.now();
+        if (!isClosed &&
+            _consecutiveFailures >= 3 &&
+            (_lastWarningAt == null ||
+                now.difference(_lastWarningAt!) >=
+                    const Duration(minutes: 1))) {
+          _lastWarningAt = now;
+          onTransientError?.call();
+        }
       }
+    } finally {
+      _fetching = false;
     }
   }
 

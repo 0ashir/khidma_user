@@ -5,6 +5,7 @@ import 'package:e_demand/ui/screens/bookingsDetails/paymentGatewayManager.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/widgets/bookingActionBar.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/rateReviewsScreen.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/widgets/notesWidget.dart';
+import 'package:e_demand/ui/screens/checkout/widgets/paymentMethodSelector.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -207,7 +208,7 @@ class _BookingDetailsState extends State<BookingDetails> {
       case "cod":
         return (paymentType: "cod", paymentImage: AppAssets.cod);
       case "stripe":
-        return (paymentType: "stripe", paymentImage: AppAssets.stripe);
+        return (paymentType: "stripe", paymentImage: AppAssets.card);
       case "razorpay":
         return (paymentType: "razorpay", paymentImage: AppAssets.razorpay);
       case "paystack":
@@ -771,69 +772,26 @@ class _BookingDetailsState extends State<BookingDetails> {
                 ),
               ),
               const CustomSizedBox(height: 16),
-              CustomText(
-                'payAdditionalCharges'.translate(context: context),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: context.colors.textPrimary,
-              ),
-              const CustomSizedBox(height: 16),
-              Divider(height: 1, color: context.colors.borderDefault),
-              const CustomSizedBox(height: 16),
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                itemCount: enabledPaymentMethods.length,
-                separatorBuilder: (final context, final index) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: CustomSizedBox(
-                    height: 1,
-                    width: double.infinity,
-                    child: DashedRect(
-                      color: context.colors.borderDefault,
-                      strokeWidth: 1,
-                      gap: 4,
-                    ),
-                  ),
-                ),
-                itemBuilder: (context, index) {
-                  final Map<String, dynamic> paymentMethod =
-                      enabledPaymentMethods[index];
-                  return CustomRadioOptionsWidget(
-                    image: paymentMethod["image"]!,
-                    title: paymentMethod["title"]!,
-                    value: paymentMethod["paymentType"]!,
-                    groupValue: selectedPaymentMethod,
-                    applyAccentColor: false,
-                    onChanged: (final Object? selectedValue) {
-                      setState(() {
-                        selectedPaymentMethod = selectedValue.toString();
-                        if (selectedValue.toString() == "cod") {
-                          paymentButtonName.value = "payWithCash".translate(
-                            context: context,
-                          );
-                        } else {
-                          paymentButtonName.value = "makePayment".translate(
-                            context: context,
-                          );
-                        }
-                      });
-                      ClarityService.logAction(
-                        ClarityActions.paymentMethodSelected,
-                        {
-                          'order_id': _bookingDetails!.id ?? '',
-                          'selected_method': selectedValue.toString(),
-                          'current_method':
-                              _bookingDetails!.paymentMethod ?? '',
-                        },
-                      );
-                      ClarityService.setTag(
-                        'payment_method',
-                        selectedValue.toString(),
-                      );
+              PaymentMethodSelector(
+                methods: enabledPaymentMethods,
+                selectedMethod: selectedPaymentMethod,
+                title: 'payAdditionalCharges'.translate(context: context),
+                onSelected: (method) {
+                  setState(() {
+                    selectedPaymentMethod = method;
+                    paymentButtonName.value = method == 'cod'
+                        ? 'payWithCash'.translate(context: context)
+                        : 'makePayment'.translate(context: context);
+                  });
+                  ClarityService.logAction(
+                    ClarityActions.paymentMethodSelected,
+                    {
+                      'order_id': _bookingDetails!.id ?? '',
+                      'selected_method': method,
+                      'current_method': _bookingDetails!.paymentMethod ?? '',
                     },
                   );
+                  ClarityService.setTag('payment_method', method);
                 },
               ),
               const CustomSizedBox(height: 16),

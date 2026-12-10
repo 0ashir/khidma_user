@@ -86,6 +86,48 @@ class HomeScreenRepository {
       final Map<String, dynamic> data = result['data'] is Map
           ? Map<String, dynamic>.from(result['data'] as Map)
           : <String, dynamic>{};
+      // The catalog page uses parent groups, while the homepage continues to
+      // show the individual services that have providers/services available.
+      try {
+        final roots = await CategoryRepository().fetchCatalogTree();
+        const groupSlugs = <String>{
+          'car-care-services',
+          'home-cleaning-services',
+          'pest-control-services',
+          'furniture-other-services',
+        };
+        final groups = roots.where((root) => groupSlugs.contains(root.slug));
+        if (groups.length == groupSlugs.length &&
+            data['featured_sections'] is List) {
+          final serviceCategories = <AllCategoryModel>[
+            for (final root in roots)
+              if (groupSlugs.contains(root.slug))
+                ...(root.subCategories ?? <AllCategoryModel>[])
+              else
+                root,
+          ];
+          final services = serviceCategories
+              .where((category) => (category.servicesCount ?? 0) > 0)
+              .map(
+                (category) => <String, dynamic>{
+                  'id': category.id,
+                  'name': category.translated_name ?? category.name,
+                  'slug': category.slug,
+                  'image': category.image,
+                  'category_image': category.image,
+                  'total_providers': category.totalProviders?.toString(),
+                },
+              )
+              .toList();
+          for (final raw in data['featured_sections'] as List) {
+            if (raw is Map && raw['section_type'] == 'all_categories') {
+              raw['categories'] = services;
+            }
+          }
+        }
+      } catch (_) {
+        // Keep the home response usable if the catalog request fails.
+      }
       final HomeScreenModel model = parse(data);
       ApiResponseCache.write(cacheKey, data);
       return HomeScreenResponse(

@@ -184,28 +184,23 @@ class CategorySubCategoryRow extends StatelessWidget {
   const CategorySubCategoryRow({
     required this.subCategories,
     required this.onTapSubCategory,
+    this.onTapAll,
     super.key,
     this.selectedSubCategoryId,
   });
 
   final List<SubCategory> subCategories;
   final void Function(SubCategory subCategory) onTapSubCategory;
+  final VoidCallback? onTapAll;
   final String? selectedSubCategoryId;
 
   static String countLabel(
     final BuildContext context,
     final SubCategory subCategory,
   ) {
-    final bool showServices = context
-        .read<SystemSettingCubit>()
-        .isCategoryDetailsViewTypeServices;
-    final int count = showServices
-        ? (subCategory.totalServices ?? '0').convertToInt()
-        : (subCategory.totalProviders ?? '0').convertToInt();
+    final int count = (subCategory.totalProviders ?? '0').convertToInt();
     if (count == 0) return 'comingsoon'.translate(context: context);
-    final String unitKey = showServices
-        ? (count > 1 ? 'services' : 'service')
-        : (count > 1 ? 'providers' : 'provider');
+    final String unitKey = count == 1 ? 'provider' : 'providers';
     return '$count ${unitKey.translate(context: context)}';
   }
 
@@ -214,65 +209,139 @@ class CategorySubCategoryRow extends StatelessWidget {
     if (subCategories.isEmpty) return const CustomSizedBox();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
+      // Full width so a short row starts at the left instead of being
+      // centred by a parent Column.
+      child: SizedBox(
+        width: double.infinity,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (onTapAll != null)
+                _categoryCard(context, isAll: true, onTap: onTapAll!),
+              if (onTapAll != null) const CustomSizedBox(width: 8),
+              for (int index = 0; index < subCategories.length; index++) ...[
+                if (index != 0) const CustomSizedBox(width: 8),
+                _categoryCard(
+                  context,
+                  subCategory: subCategories[index],
+                  onTap: () => onTapSubCategory(subCategories[index]),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _categoryCard(
+    BuildContext context, {
+    required VoidCallback onTap,
+    bool isAll = false,
+    SubCategory? subCategory,
+  }) {
+    final selected = isAll
+        ? selectedSubCategoryId == null
+        : subCategory?.id == selectedSubCategoryId;
+    const double cardWidth = 82;
+    const double cardHeight = 96;
+    const double imageHeight = 58;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        width: cardWidth,
+        height: cardHeight,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: selected
+              ? context.colors.backgroundBrandSubtle
+              : context.colors.backgroundPrimary,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected
+                ? context.colors.backgroundBrand
+                : context.colors.borderMuted,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: isAll
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (int index = 0; index < subCategories.length; index++) ...[
-              if (index != 0) const CustomSizedBox(width: 8),
-              CustomInkWellContainer(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => onTapSubCategory(subCategories[index]),
-                child: CustomContainer(
-                  width: 160,
-                  color: context.colors.backgroundPrimary,
-                  borderRadius: 12,
-                  border: subCategories[index].id == selectedSubCategoryId
-                      ? Border.all(color: context.colors.backgroundBrand)
-                      : null,
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: CustomCachedNetworkImage(
-                          networkImageUrl:
-                              subCategories[index].categoryImage ?? '',
-                          height: 40,
-                          width: 30,
-                          fit: BoxFit.cover,
-                          defaultColourFilter: false,
+            if (isAll)
+              Center(
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: List.generate(
+                      2,
+                      (_) => Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: List.generate(
+                          2,
+                          (_) => Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: context.colors.textBrand,
+                                width: 2.5,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      const CustomSizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CustomText(
-                              subCategories[index].name ?? '',
-                              maxLines: 1,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: context.colors.textPrimary,
-                            ),
-                            const CustomSizedBox(height: 4),
-                            CustomText(
-                              countLabel(context, subCategories[index]),
-                              maxLines: 1,
-                              fontSize: 12,
-                              color: context.colors.textSecondary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              // Fills the card edge to edge; the card clips the corners, so
+              // the loading shimmer and the loaded image share one box.
+              SizedBox(
+                height: imageHeight,
+                child: CustomCachedNetworkImage(
+                  networkImageUrl: subCategory?.categoryImage ?? '',
+                  height: imageHeight,
+                  width: cardWidth,
+                  avoideResponsive: true,
+                  fit: BoxFit.cover,
+                  defaultColourFilter: false,
+                ),
+              ),
+            if (isAll) const SizedBox(height: 4) else const SizedBox(height: 2),
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Center(
+                  // Shrink-wrap on "All" so icon + label centre as a group.
+                  heightFactor: isAll ? 1 : null,
+                  child: CustomText(
+                    isAll
+                        ? 'all'.translate(context: context)
+                        : subCategory?.name ?? '',
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    fontSize: 11,
+                    height: 1.15,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected
+                        ? context.colors.textBrand
+                        : context.colors.textPrimary,
                   ),
                 ),
               ),
-            ],
+            ),
           ],
         ),
       ),

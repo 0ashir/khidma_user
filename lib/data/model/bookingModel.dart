@@ -553,7 +553,16 @@ class BookingDetailsService {
   BookingDetailsService.fromJson(final Map<String, dynamic> json) {
     serviceId = json['service_id']?.toString() ?? '';
     title = json['title']?.toString() ?? '';
-    categoryName = json['category_name']?.toString() ?? '';
+    // Arabic (or other selected-language) name when the API sends one.
+    categoryName = (json['translated_category_name']?.toString() ?? '').isNotEmpty
+        ? json['translated_category_name'].toString()
+        : json['category_name']?.toString() ?? '';
+    final String parentName =
+        (json['translated_parent_category_name']?.toString() ?? '').trim();
+    // "Category › Subcategory" when the service sits under a parent category.
+    if (parentName.isNotEmpty && (categoryName ?? '').isNotEmpty) {
+      categoryName = '$parentName › $categoryName';
+    }
     quantity = json['quantity']?.toString() ?? '';
     price = json['price']?.toString() ?? '';
     image = json['image']?.toString() ?? '';

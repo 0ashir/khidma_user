@@ -165,7 +165,9 @@ class RelatedService {
       description = json["description"]?.toString() ?? '',
       image = json["image"]?.toString() ?? '',
       categoryId = json["category_id"]?.toString() ?? '',
-      categoryName = json["category_name"]?.toString() ?? '',
+      categoryName = (json["translated_category_name"]?.toString() ?? '').isNotEmpty
+          ? json["translated_category_name"].toString()
+          : json["category_name"]?.toString() ?? '',
       price = json["price"]?.toString() ?? '',
       discountedPrice = json["discounted_price"]?.toString() ?? '0',
       discountPercentage = json["discount_percentage"]?.toString() ?? '0',

@@ -53,6 +53,84 @@ void main() {
   });
 
   group('ApiResponseCache', () {
+    test('category provider counts are read from saved home data', () async {
+      final key = ApiResponseCache.keyFor(ApiUrl.getHomeScreenData, {
+        ApiParam.platform: 'app',
+      }, userSpecific: false);
+      await ApiResponseCache.write(key, {
+        'data': {
+          'featured_sections': [
+            {
+              'section_type': 'all_categories',
+              'categories': [
+                {'id': 6, 'total_providers': 1},
+                {'id': 12, 'total_providers': 0},
+              ],
+            },
+          ],
+        },
+      });
+
+      expect(CategoryRepository().cachedCatalogProviderCounts(), {
+        '6': 1,
+        '12': 0,
+      });
+    });
+
+    test(
+      'category page reuses the homepage cache for provider counts',
+      () async {
+        await ApiResponseCache.clear();
+        final key = ApiResponseCache.keyFor(ApiUrl.getHomeScreenData, {
+          ApiParam.platform: 'app',
+        });
+        await ApiResponseCache.write(key, {
+          'featured_sections': [
+            {
+              'section_type': 'all_categories',
+              'categories': [
+                {'id': 6, 'total_providers': 2},
+              ],
+            },
+          ],
+        });
+
+        expect(CategoryRepository().cachedCatalogProviderCounts(), {'6': 2});
+      },
+    );
+
+    test('category catalog opens from the saved tree', () async {
+      final key = ApiResponseCache.keyFor(
+        ApiUrl.getCategoryHierarchical,
+        <String, dynamic>{},
+        userSpecific: false,
+      );
+      await ApiResponseCache.write(key, {
+        'data': [
+          {
+            'id': 6,
+            'slug': 'car-wash',
+            'category_name': 'Car Wash',
+            'image': 'https://example.test/car-wash.jpg',
+            'services_count': 16,
+          },
+        ],
+      });
+
+      final cached = CategoryRepository().cachedCatalogTree();
+      expect(cached!.single.slug, 'car-wash');
+      expect(cached.single.image, 'https://example.test/car-wash.jpg');
+
+      final box = Hive.box(ApiResponseCache.boxName);
+      final entry = Map<String, dynamic>.from(box.get(key) as Map);
+      entry['savedAt'] = DateTime.now()
+          .subtract(const Duration(days: 8))
+          .millisecondsSinceEpoch;
+      await box.put(key, entry);
+      expect(ApiResponseCache.read(key), isNull);
+      expect(CategoryRepository().cachedCatalogTree()!.single.id, '6');
+    });
+
     test('round-trips a response and separates parameters', () async {
       final key = ApiResponseCache.keyFor('url/home', {'lat': '1'});
       final otherKey = ApiResponseCache.keyFor('url/home', {'lat': '2'});

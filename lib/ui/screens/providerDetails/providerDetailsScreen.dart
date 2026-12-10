@@ -15,9 +15,15 @@ class ProviderDetailsScreen extends StatefulWidget {
     required this.providerIDOrSlug,
     final Key? key,
     required this.type,
+    this.initialCategoryId,
+    this.initialCategoryName,
   }) : super(key: key);
   final String providerIDOrSlug;
   final ProviderDetailsParamType type;
+
+  /// Category context from navigation; the profile itself opens on All.
+  final String? initialCategoryId;
+  final String? initialCategoryName;
 
   @override
   State<ProviderDetailsScreen> createState() => _ProviderDetailsScreenState();
@@ -42,6 +48,8 @@ class ProviderDetailsScreen extends StatefulWidget {
         child: ProviderDetailsScreen(
           providerIDOrSlug: arguments["providerId"],
           type: arguments['type'] ?? ProviderDetailsParamType.id,
+          initialCategoryId: arguments['categoryId']?.toString(),
+          initialCategoryName: arguments['categoryName']?.toString(),
         ),
       ),
     );
@@ -58,6 +66,8 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
 
   String? _selectedCategoryId;
   String? _selectedCategoryName;
+  Future<List<AllCategoryModel>>? _providerCategoriesFuture;
+  final Map<String, String> _translatedCategoryNames = {};
   ServiceFilterModel? _serviceFilter;
 
   ScrollController _serviceListScrollController = ScrollController();
@@ -146,6 +156,8 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
         .fetchProviderDetailsAndServices(
           providerId: widget.providerIDOrSlug,
           type: widget.type,
+          categoryId: _selectedCategoryId,
+          filter: _serviceFilter,
         );
     context.read<ReviewCubit>().fetchReview(
       providerId: widget.providerIDOrSlug,
@@ -237,6 +249,179 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
       type: widget.type,
       filter: _serviceFilter,
       categoryId: '',
+    );
+  }
+
+  void _selectProfileSubcategory(AllCategoryModel category) {
+    final id = category.id;
+    if (id == null || id.isEmpty || id == _selectedCategoryId) return;
+    setState(() {
+      _selectedCategoryId = id;
+      _selectedCategoryName = category.translated_name ?? category.name;
+    });
+    context.read<ProviderDetailsAndServiceCubit>().fetchFilteredServices(
+      providerId: widget.providerIDOrSlug,
+      type: widget.type,
+      filter: _serviceFilter,
+      categoryId: id,
+    );
+  }
+
+  List<AllCategoryModel> _offeredSubcategories(
+    List<AllCategoryModel> categories,
+  ) {
+    final result = <AllCategoryModel>[];
+    void visit(AllCategoryModel category) {
+      final children = category.subCategories ?? const <AllCategoryModel>[];
+      if (children.isEmpty) {
+        if ((category.servicesCount ?? 0) > 0 &&
+            category.id != null &&
+            category.id!.isNotEmpty) {
+          result.add(category);
+        }
+      } else {
+        for (final child in children) visit(child);
+      }
+    }
+
+    for (final category in categories) visit(category);
+    return result;
+  }
+
+  void _rememberTranslatedCategoryNames(List<AllCategoryModel> categories) {
+    void visit(AllCategoryModel category) {
+      final id = category.id;
+      final name = category.translated_name;
+      if (id != null && name != null && name.isNotEmpty) {
+        _translatedCategoryNames[id] = name;
+      }
+      for (final child
+          in category.subCategories ?? const <AllCategoryModel>[]) {
+        visit(child);
+      }
+    }
+
+    for (final category in categories) visit(category);
+    if (mounted) setState(() {});
+  }
+
+  Widget _providerSubcategoryBar(BuildContext context) {
+    return FutureBuilder<List<AllCategoryModel>>(
+      future: _providerCategoriesFuture,
+      builder: (context, snapshot) {
+        final subcategories = _offeredSubcategories(snapshot.data ?? const []);
+        return SizedBox(
+          height: 104.rh(context),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(
+              horizontal: 16.rw(context),
+              vertical: 6,
+            ),
+            itemCount: subcategories.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final isAll = index == 0;
+              final category = isAll ? null : subcategories[index - 1];
+              final selected = isAll
+                  ? _selectedCategoryId == null
+                  : _selectedCategoryId == category?.id;
+              return InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: isAll
+                    ? () {
+                        if (_selectedCategoryId != null) _clearCategoryFilter();
+                      }
+                    : () => _selectProfileSubcategory(category!),
+                child: Container(
+                  width: 82.rw(context),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? context.colors.backgroundBrandSubtle
+                        : context.colors.backgroundPrimary,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: selected
+                          ? context.colors.backgroundBrand
+                          : context.colors.borderMuted,
+                      width: selected ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: isAll
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.start,
+                    children: [
+                      if (isAll)
+                        SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: List.generate(
+                              2,
+                              (_) => Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceEvenly,
+                                children: List.generate(
+                                  2,
+                                  (_) => Container(
+                                    width: 14,
+                                    height: 14,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(
+                                        color: context.colors.textBrand,
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        ClipRRect(
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(13),
+                            topRight: Radius.circular(13),
+                          ),
+                          child: CustomCachedNetworkImage(
+                            networkImageUrl: category?.image ?? '',
+                            height: 60,
+                            width: 82.rw(context),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      const SizedBox(height: 2),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: CustomText(
+                          isAll
+                              ? 'all'.translate(context: context)
+                              : category?.translated_name ??
+                                    category?.name ??
+                                    '',
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          fontSize: 11,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: selected
+                              ? context.colors.textBrand
+                              : context.colors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -703,6 +888,20 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                         ),
                       );
                     } else if (state is ProviderDetailsAndServiceFetchSuccess) {
+                      if (_providerCategoriesFuture == null &&
+                          (state.providerDetails.providerId ?? '').isNotEmpty) {
+                        _providerCategoriesFuture = CategoryRepository()
+                            .fetchAllCategory(
+                              providerId: state.providerDetails.providerId,
+                            )
+                            .then((value) {
+                              final categories = List<AllCategoryModel>.from(
+                                value,
+                              );
+                              _rememberTranslatedCategoryNames(categories);
+                              return categories;
+                            });
+                      }
                       final double appbarimageContainerHight =
                           context.screenHeight.rh(context) * 0.27;
                       final double providerContainerHight = 200.rh(context);
@@ -870,6 +1069,7 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                                             appbarimageContainerHight +
                                             (cardTotalHeight -
                                                 cardOverlapAmount) +
+                                            112.rh(context) +
                                             // Card -> tabs gap (+ room for the filter
                                             // row on the services tab). Tablet uses
                                             // unscaled values that land the tabs ~8
@@ -1004,6 +1204,8 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                                                   ],
                                                 ),
                                               ),
+                                              const SizedBox(height: 8),
+                                              _providerSubcategoryBar(context),
                                             ],
                                           ),
                                         ),
@@ -1025,6 +1227,8 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                                       state.providerDetails.providerId ?? "0",
                                   selectedCategoryId: _selectedCategoryId,
                                   selectedCategoryName: _selectedCategoryName,
+                                  translatedCategoryNames:
+                                      _translatedCategoryNames,
                                   onClearCategoryFilter: _clearCategoryFilter,
                                   filter: _serviceFilter,
                                   onClearFilter: _clearServiceFilter,

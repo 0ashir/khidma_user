@@ -18,7 +18,9 @@ class Promocode {
   Promocode.fromJson(final Map<String, dynamic> json) {
     id = json["id"]?.toString() ?? '';
     promoCode = json["promo_code"]?.toString() ?? '';
-    message = json["message"]?.toString() ?? '';
+    message = (json["translated_message"]?.toString() ?? '').isNotEmpty
+        ? json["translated_message"].toString()
+        : json["message"]?.toString() ?? '';
     startDate = json['start_date']?.toString().split(" ").first ?? '';
     endDate = json['end_date']?.toString().split(" ").first ?? '';
     noOfUsers = json["no_of_users"]?.toString() ?? '';

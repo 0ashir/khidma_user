@@ -25,7 +25,10 @@ class MyRequestListModel {
     id = json['id']?.toString() ?? '';
     title = json['title']?.toString() ?? '';
     description = json['description']?.toString() ?? '';
-    categoryName = json['category_name']?.toString() ?? '';
+    // Arabic (or other selected-language) name when the API sends one.
+    categoryName = (json['translated_category_name']?.toString() ?? '').isNotEmpty
+        ? json['translated_category_name'].toString()
+        : json['category_name']?.toString() ?? '';
     minPrice = json['min_price']?.toString() ?? '';
     maxPrice = json['max_price']?.toString() ?? '';
     status = json['status']?.toString() ?? '';

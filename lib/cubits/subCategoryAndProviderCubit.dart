@@ -60,6 +60,44 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
     ].any(message.contains);
   }
 
+  static Map<String, dynamic> _mergeProviderLists(
+    final Map<String, dynamic>? parent,
+    final List<Map<String, dynamic>> children, {
+    final String? sortBy,
+  }) {
+    final merged = <Providers>[];
+    final seen = <String>{};
+    for (final result in [if (parent != null) parent, ...children]) {
+      for (final provider in result['providerList'] as List<Providers>) {
+        final key = provider.providerId ?? provider.id ?? '';
+        if (key.isEmpty || seen.add(key)) merged.add(provider);
+      }
+    }
+    final indexed = merged.asMap().entries.toList();
+    double metric(final Providers provider) => switch (sortBy) {
+      'highly_rated' => -(double.tryParse(provider.ratings ?? '') ?? 0),
+      'price_high_to_low' =>
+        -(double.tryParse(provider.startingPrice ?? '') ?? 0),
+      'price_low_to_high' =>
+        double.tryParse(provider.startingPrice ?? '') ?? double.infinity,
+      _ => double.tryParse(provider.distance ?? '') ?? double.infinity,
+    };
+    indexed.sort((a, b) {
+      final comparison = metric(a.value).compareTo(metric(b.value));
+      return comparison == 0 ? a.key.compareTo(b.key) : comparison;
+    });
+    return {
+      'providerList': indexed.map((entry) => entry.value).toList(),
+      'totalProviders': merged.length.toString(),
+      'serviceMinPrice': parent?['serviceMinPrice'],
+      'serviceMaxPrice': parent?['serviceMaxPrice'],
+      'fingerprint': [
+        parent?['fingerprint'] ?? 'empty',
+        for (final child in children) child['fingerprint'] ?? '',
+      ].join('|'),
+    };
+  }
+
   Map<String, dynamic> _providerParameter({
     required final String categoryID,
     final String? subCategoryID,
@@ -149,6 +187,8 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
         : providerRepository.cachedProviderList(providerParameter);
     final bool showedCache = cachedSubCategories != null;
     if (showedCache) {
+      categoryTotalServices =
+          cachedSubCategories['categoryTotalServices']?.toString() ?? '0';
       _show(
         List<SubCategory>.from(cachedSubCategories['subCategoryList']),
         cachedProviders,
@@ -197,6 +237,8 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
         subCategoryData['subCategoryList'],
       );
       subCategoryFingerprint = '${subCategoryData['fingerprint']}';
+      categoryTotalServices =
+          subCategoryData['categoryTotalServices']?.toString() ?? '0';
     } catch (error) {
       if (isClosed || request != _latestRequest) return;
       // Offline: keep the cached page instead of an error.
@@ -205,25 +247,69 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
       return;
     }
 
+    // A provider may offer only a child category (for example Car Wash > 4x4).
+    // Query each child by its own category ID and merge it with the parent list.
+    final childProvidersFuture = Future.wait([
+      for (final child in subCategoryList)
+        if ((child.id ?? '').isNotEmpty)
+          providerRepository
+              .fetchProviderList(
+                isAuthTokenRequired: true,
+                categoryId: child.id,
+                filter: providerSortBy ?? '',
+                availableToday: availableToday,
+                maxDuration: maxDuration,
+                providerType: providerType,
+                sortBy: sortBy,
+                ratingMin: ratingMin,
+                priceMax: priceMax,
+                bookingMode: BookingModeSelection.mode.value,
+                scheduledDate: BookingModeSelection.scheduledDate,
+                scheduledTime: BookingModeSelection.scheduledTime,
+                saveToCache: true,
+              )
+              .then<Map<String, dynamic>?>((value) => value)
+              .catchError((Object _) => null),
+    ]);
     final Object providers = await providersFuture;
+    final childProviders = (await childProvidersFuture)
+        .whereType<Map<String, dynamic>>()
+        .toList();
     if (isClosed || request != _latestRequest) return;
     if (providers is Map<String, dynamic>) {
+      final combined = childProviders.isEmpty
+          ? providers
+          : _mergeProviderLists(providers, childProviders, sortBy: sortBy);
       _show(
         subCategoryList,
-        providers,
-        '$subCategoryFingerprint|${providers['fingerprint']}',
+        combined,
+        '$subCategoryFingerprint|${combined['fingerprint']}',
       );
     } else if (showedCache &&
         cachedProviders != null &&
         _isConnectionError(providers)) {
       // Connection problem: keep the cached providers rather than "none".
+      final combined = childProviders.isEmpty
+          ? cachedProviders
+          : _mergeProviderLists(
+              cachedProviders,
+              childProviders,
+              sortBy: sortBy,
+            );
       _show(
         subCategoryList,
-        cachedProviders,
-        '$subCategoryFingerprint|${cachedProviders['fingerprint']}',
+        combined,
+        '$subCategoryFingerprint|${combined['fingerprint']}',
       );
     } else {
-      _show(subCategoryList, null, '$subCategoryFingerprint|empty');
+      final combined = childProviders.isEmpty
+          ? null
+          : _mergeProviderLists(null, childProviders, sortBy: sortBy);
+      _show(
+        subCategoryList,
+        combined,
+        '$subCategoryFingerprint|${combined?['fingerprint'] ?? 'empty'}',
+      );
     }
   }
 
@@ -247,17 +333,17 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
         BookingModeSelection.mode.value == BookingMode.instant
         ? null
         : providerRepository.cachedProviderList(
-          _providerParameter(
-            categoryID: categoryID,
-            subCategoryID: subCategoryID,
-            availableToday: availableToday,
-            maxDuration: maxDuration,
-            providerType: providerType,
-            sortBy: sortBy,
-            ratingMin: ratingMin,
-            priceMax: priceMax,
-          ),
-        );
+            _providerParameter(
+              categoryID: categoryID,
+              subCategoryID: subCategoryID,
+              availableToday: availableToday,
+              maxDuration: maxDuration,
+              providerType: providerType,
+              sortBy: sortBy,
+              ratingMin: ratingMin,
+              priceMax: priceMax,
+            ),
+          );
     if (cachedProviders != null) {
       _show(
         currentState.subCategoryList,
@@ -297,6 +383,10 @@ class SubCategoryAndProviderCubit extends Cubit<SubCategoryAndProviderState> {
       _show(currentState.subCategoryList, null, '$subCategoryPart|empty');
     }
   }
+
+  /// Services of the opened category including all of its subcategories
+  /// (shown at the top of the category screen).
+  String categoryTotalServices = '0';
 
   List<SubCategory> getSubCategoryList() {
     List<SubCategory> subCategories = <SubCategory>[];

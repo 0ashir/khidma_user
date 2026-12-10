@@ -45,6 +45,7 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
   final List<SubCategory> _drillPath = [];
 
   String? _selectedLeafSubCategoryId;
+  String? _selectedLeafSubCategoryName;
   SubCategoryAndProviderFetchSuccess? _lastProvidersSuccess;
 
   /// Empty Instant list: providers with their first free slot from tomorrow.
@@ -61,11 +62,17 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
   String get _effectiveCategoryId =>
       _selectedLeafSubCategoryId ?? _currentContainerId;
 
+  /// Name of the category whose services the provider page should show.
+  String get _effectiveCategoryName => _selectedLeafSubCategoryId != null
+      ? (_selectedLeafSubCategoryName ?? _appBarTitle)
+      : _appBarTitle;
+
   @override
   void initState() {
     super.initState();
     // ⚡ Instant is the default; the choice stays for the rest of the booking.
-    if (BookingModeSelection.mode.value == null) BookingModeSelection.setInstant();
+    if (BookingModeSelection.mode.value == null)
+      BookingModeSelection.setInstant();
     _fetch();
   }
 
@@ -131,8 +138,18 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
       final bool isDeselecting = _selectedLeafSubCategoryId == subCategory.id;
       setState(() {
         _selectedLeafSubCategoryId = isDeselecting ? null : subCategory.id;
+        _selectedLeafSubCategoryName = isDeselecting ? null : subCategory.name;
       });
     }
+    _fetch();
+  }
+
+  void _showAllSubCategories() {
+    if (_selectedLeafSubCategoryId == null) return;
+    setState(() {
+      _selectedLeafSubCategoryId = null;
+      _selectedLeafSubCategoryName = null;
+    });
     _fetch();
   }
 
@@ -223,6 +240,15 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
     );
   }
 
+  /// Count the providers shown for the selected category or subcategory.
+  String _headerProvidersLabel(
+    final BuildContext context,
+    final SubCategoryAndProviderFetchSuccess success,
+  ) {
+    final int count = success.totalProviders.convertToInt();
+    return '$count ${(count == 1 ? 'provider' : 'providers').translate(context: context)}';
+  }
+
   String _tr(final String key, final String fallback) {
     final String value = key.translate(context: context);
     return (value.isEmpty || value == key) ? fallback : value;
@@ -260,7 +286,12 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
     await Navigator.pushNamed(
       context,
       providerRoute,
-      arguments: {'providers': provider, 'providerId': provider.providerId},
+      arguments: {
+        'providers': provider,
+        'providerId': provider.providerId,
+        'categoryId': _effectiveCategoryId,
+        'categoryName': _effectiveCategoryName,
+      },
     );
     if (mounted) _fetch();
   }
@@ -296,7 +327,10 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                     const CustomSizedBox(width: 8),
                     Expanded(
                       child: CustomText(
-                        _tr('noInstantProvidersTitle', 'No providers available right now'),
+                        _tr(
+                          'noInstantProvidersTitle',
+                          'No providers available right now',
+                        ),
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: context.colors.textPrimary,
@@ -308,7 +342,7 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                 CustomText(
                   _tr(
                     'noInstantProvidersSubtitle',
-                    'Schedule your service for tomorrow or choose another date.',
+                    'Schedule your service for later today or choose another date.',
                   ),
                   fontSize: 13,
                   color: context.colors.textSecondary,
@@ -349,6 +383,8 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                   .map(
                     (final provider) => ProviderCard(
                       providerDetails: provider,
+                      categoryId: _effectiveCategoryId,
+                      categoryName: _effectiveCategoryName,
                       actionLabel: _tr('bookNow', 'Book Now'),
                       onTap: () => _bookNextAvailable(provider),
                     ),
@@ -382,11 +418,23 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
           children: [
             NoDataFoundWidget(
               titleKey: instant
-                  ? _tr('noInstantProvidersTitle', 'No provider can come right now')
-                  : _tr('noScheduledProvidersTitle', 'No provider is free at this time'),
+                  ? _tr(
+                      'noInstantProvidersTitle',
+                      'No provider can come right now',
+                    )
+                  : _tr(
+                      'noScheduledProvidersTitle',
+                      'No provider is free at this time',
+                    ),
               subtitleKey: instant
-                  ? _tr('noInstantProvidersSubtitle', 'Schedule a date and time instead, providers will confirm your booking.')
-                  : _tr('noScheduledProvidersSubtitle', 'Try another date or time.'),
+                  ? _tr(
+                      'noInstantProvidersSubtitle',
+                      'Schedule a date and time instead, providers will confirm your booking.',
+                    )
+                  : _tr(
+                      'noScheduledProvidersSubtitle',
+                      'Try another date or time.',
+                    ),
             ),
             const CustomSizedBox(height: 16),
             CustomRoundedButton(
@@ -454,7 +502,7 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                     return Row(
                       children: [
                         CustomText(
-                          '${success.totalProviders} ${'providers'.translate(context: context)}',
+                          _headerProvidersLabel(context, success),
                           maxLines: 1,
                           fontSize: 12,
                           color: context.colors.textSecondary,
@@ -503,6 +551,7 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                             subCategories:
                                 _lastProvidersSuccess?.subCategoryList ?? [],
                             selectedSubCategoryId: _selectedLeafSubCategoryId,
+                            onTapAll: _showAllSubCategories,
                             onTapSubCategory: _onTapSubCategory,
                           );
                         },
@@ -578,10 +627,16 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                                     context,
                                     state.providerList.map((final provider) {
                                       BookingModeSelection.rememberSlot(
-                                        provider.providerId ?? provider.id ?? '',
+                                        provider.providerId ??
+                                            provider.id ??
+                                            '',
                                         provider.bookingAvailability,
                                       );
-                                      return ProviderCard(providerDetails: provider);
+                                      return ProviderCard(
+                                        providerDetails: provider,
+                                        categoryId: _effectiveCategoryId,
+                                        categoryName: _effectiveCategoryName,
+                                      );
                                     }).toList(),
                                   ),
                                 ),

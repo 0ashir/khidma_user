@@ -16,6 +16,9 @@ class SubCategoryRepository {
         )
         .toList(),
     "fingerprint": ApiResponseCache.fingerprint(result),
+    // Services of the opened category and all of its subcategories.
+    "categoryTotalServices":
+        result['category_total_services']?.toString() ?? '0',
   };
 
   /// Last saved subcategories of [categoryID] at this location (same shape

@@ -13,7 +13,9 @@ class CategoryModel {
 
   CategoryModel.fromJson(final Map<String?, dynamic> json) {
     id = json["id"]?.toString() ?? '';
-    name = json["name"]?.toString() ?? '';
+    name = (json["translated_name"]?.toString() ?? '').isNotEmpty
+        ? json["translated_name"].toString()
+        : json["name"]?.toString() ?? '';
     slug = json["slug"]?.toString() ?? '';
     //the "categories" home-screen section sends this under "image" instead
     //of "category_image" (used by "all_categories" and elsewhere) — same

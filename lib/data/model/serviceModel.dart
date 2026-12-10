@@ -90,7 +90,10 @@ class Services {
     userId =
         json["userid"]?.toString() ?? json["provider_id"]?.toString() ?? '';
     categoryId = json["category_id"]?.toString() ?? '';
-    categoryName = json["category_name"]?.toString() ?? '';
+    categoryName =
+        (json["translated_category_name"]?.toString() ?? '').isNotEmpty
+        ? json["translated_category_name"].toString()
+        : json["category_name"]?.toString() ?? '';
     partnerName = json["partner_name"]?.toString() ?? '';
     translatedPartnerName =
         (json["translated_partner_name"]?.toString() ?? '').isNotEmpty
@@ -170,7 +173,10 @@ class ServiceCategoryGroup {
   factory ServiceCategoryGroup.fromJson(final Map<String, dynamic> json) =>
       ServiceCategoryGroup(
         categoryId: json["category_id"]?.toString() ?? '',
-        categoryName: json["category_name"]?.toString() ?? '',
+        categoryName:
+            (json["translated_category_name"]?.toString() ?? '').isNotEmpty
+            ? json["translated_category_name"].toString()
+            : json["category_name"]?.toString() ?? '',
         totalServices:
             int.tryParse(json["total_services"]?.toString() ?? '0') ?? 0,
         services: ((json["services"] as List?) ?? [])

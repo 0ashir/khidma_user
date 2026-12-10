@@ -118,20 +118,91 @@ void main() {
     expect(shownProviders(), 3);
   });
 
-  test('cached page shows at once; unchanged refresh does not rebuild', () async {
-    subRepo.cached = subs('s1');
-    providerRepo.cached = providers(2, 'p1');
+  test('parent page includes a provider assigned only to a child', () async {
     final done = cubit.getSubCategoriesAndProviderList(categoryID: '6');
+    subRepo.requests.single.complete({
+      'subCategoryList': <SubCategory>[SubCategory(id: '10', name: '4x4')],
+      'fingerprint': 'children',
+    });
     await settle();
-    expect(states.single, isA<SubCategoryAndProviderFetchSuccess>());
-    expect(shownProviders(), 2);
+    expect(providerRepo.requests.length, 2);
+    providerRepo.requests[0].completeError(ApiException('Data not found'));
+    providerRepo.requests[1].complete({
+      'providerList': <Providers>[Providers(id: '72')],
+      'totalProviders': '1',
+      'fingerprint': 'child-provider',
+    });
 
-    subRepo.requests.single.complete(subs('s1'));
-    providerRepo.requests.single.complete(providers(2, 'p1'));
     await done;
-    await settle();
-    expect(states.length, 1);
+    final result = cubit.state as SubCategoryAndProviderFetchSuccess;
+    expect(result.providerList.single.id, '72');
+    expect(result.totalProviders, '1');
   });
+
+  test('provider present in parent and child appears once', () async {
+    final done = cubit.getSubCategoriesAndProviderList(categoryID: '6');
+    subRepo.requests.single.complete({
+      'subCategoryList': <SubCategory>[SubCategory(id: '10', name: '4x4')],
+      'fingerprint': 'children',
+    });
+    await settle();
+    providerRepo.requests[0].complete({
+      'providerList': <Providers>[Providers(id: '230')],
+      'totalProviders': '1',
+      'fingerprint': 'parent-provider',
+    });
+    providerRepo.requests[1].complete({
+      'providerList': <Providers>[Providers(id: '230'), Providers(id: '72')],
+      'totalProviders': '2',
+      'fingerprint': 'child-providers',
+    });
+
+    await done;
+    final result = cubit.state as SubCategoryAndProviderFetchSuccess;
+    expect(result.providerList.map((provider) => provider.id), ['230', '72']);
+    expect(result.totalProviders, '2');
+  });
+
+  test('child provider keeps nearest-first order in the merged list', () async {
+    final done = cubit.getSubCategoriesAndProviderList(categoryID: '6');
+    subRepo.requests.single.complete({
+      'subCategoryList': <SubCategory>[SubCategory(id: '10', name: '4x4')],
+      'fingerprint': 'children',
+    });
+    await settle();
+    providerRepo.requests[0].complete({
+      'providerList': <Providers>[Providers(id: 'far', distance: '5')],
+      'totalProviders': '1',
+      'fingerprint': 'parent',
+    });
+    providerRepo.requests[1].complete({
+      'providerList': <Providers>[Providers(id: 'near', distance: '1')],
+      'totalProviders': '1',
+      'fingerprint': 'child',
+    });
+
+    await done;
+    final result = cubit.state as SubCategoryAndProviderFetchSuccess;
+    expect(result.providerList.map((provider) => provider.id), ['near', 'far']);
+  });
+
+  test(
+    'cached page shows at once; unchanged refresh does not rebuild',
+    () async {
+      subRepo.cached = subs('s1');
+      providerRepo.cached = providers(2, 'p1');
+      final done = cubit.getSubCategoriesAndProviderList(categoryID: '6');
+      await settle();
+      expect(states.single, isA<SubCategoryAndProviderFetchSuccess>());
+      expect(shownProviders(), 2);
+
+      subRepo.requests.single.complete(subs('s1'));
+      providerRepo.requests.single.complete(providers(2, 'p1'));
+      await done;
+      await settle();
+      expect(states.length, 1);
+    },
+  );
 
   test('changed providers update the page', () async {
     subRepo.cached = subs('s1');
@@ -148,9 +219,7 @@ void main() {
     providerRepo.cached = providers(2, 'p1');
     final done = cubit.getSubCategoriesAndProviderList(categoryID: '6');
     subRepo.requests.single.completeError(ApiException('noInternetFound'));
-    providerRepo.requests.single.completeError(
-      ApiException('noInternetFound'),
-    );
+    providerRepo.requests.single.completeError(ApiException('noInternetFound'));
     await done;
     expect(shownProviders(), 2);
     expect(states.whereType<SubCategoryAndProviderFetchFailure>(), isEmpty);

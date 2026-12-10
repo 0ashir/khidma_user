@@ -67,9 +67,9 @@ class ServiceCard extends StatelessWidget {
 
   @override
   Widget build(final BuildContext context) {
+    final double? parsedRating = double.tryParse(averageRating ?? '');
     final bool viewRating =
-        double.tryParse(averageRating ?? '0') != null &&
-        double.parse(averageRating!).toStringAsFixed(1) != '0.0';
+        parsedRating != null && parsedRating.toStringAsFixed(1) != '0.0';
     final bool useRatingBadge = showRatingAsBadge ?? !showProviderName;
 
     return CustomInkWellContainer(

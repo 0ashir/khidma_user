@@ -238,7 +238,7 @@ class ProviderProfileCard extends StatelessWidget {
                       context,
                       icon: AppAssets.mapPinArea,
                       label:
-                          '${double.parse(state.providerDetails.distance ?? '0').ceil()} ${context.read<SystemSettingCubit>().systemDistanceUnit} ${"distance".translate(context: context)}',
+                          '${double.parse(state.providerDetails.distance ?? '0').ceil()} ${context.read<SystemSettingCubit>().systemDistanceUnit.trim().toLowerCase().translate(context: context)} ${"distance".translate(context: context)}',
                     ),
                     if ((state.providerDetails.providerType ?? '')
                         .isNotEmpty) ...[
@@ -246,7 +246,10 @@ class ProviderProfileCard extends StatelessWidget {
                       _infoChip(
                         context,
                         icon: AppAssets.users,
-                        label: state.providerDetails.providerType!,
+                        label: state.providerDetails.providerType!
+                            .trim()
+                            .toLowerCase()
+                            .translate(context: context),
                       ),
                     ],
                     if (state.providerDetails.isAtStoreAvailable == "1" ||

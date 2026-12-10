@@ -11,7 +11,14 @@ class ProviderCard extends StatelessWidget {
     this.width,
     this.height,
     this.actionLabel,
+    this.categoryId,
+    this.categoryName,
   });
+
+  /// Category the list was opened for: the provider page then shows only
+  /// that category's services (the customer can clear the filter there).
+  final String? categoryId;
+  final String? categoryName;
 
   /// Optional full-width button under the card (e.g. "Book Now"); runs [onTap].
   final String? actionLabel;
@@ -473,6 +480,10 @@ class ProviderCard extends StatelessWidget {
             arguments: {
               'providers': providerDetails,
               'providerId': providerDetails.providerId,
+              if (categoryId != null && categoryId!.isNotEmpty) ...{
+                'categoryId': categoryId,
+                'categoryName': categoryName,
+              },
             },
           ),
       child: CustomContainer(
