@@ -10,7 +10,6 @@ class ProviderCard extends StatelessWidget {
     this.onTap,
     this.width,
     this.height,
-    this.actionLabel,
     this.categoryId,
     this.categoryName,
   });
@@ -20,9 +19,6 @@ class ProviderCard extends StatelessWidget {
   final String? categoryId;
   final String? categoryName;
 
-  /// Optional full-width button under the card (e.g. "Book Now"); runs [onTap].
-  final String? actionLabel;
-
   final Providers providerDetails;
   final String? highlightStat;
   final bool showBanner;
@@ -30,42 +26,72 @@ class ProviderCard extends StatelessWidget {
   final double? width;
   final double? height;
 
-  String _tr(final BuildContext context, final String key, final String fallback) {
+  static String _tr(
+    final BuildContext context,
+    final String key,
+    final String fallback,
+  ) {
     final String value = key.translate(context: context);
     return (value.isEmpty || value == key) ? fallback : value;
   }
 
-  String? _nextAvailableText(final BuildContext context) {
+  /// When the provider can come: the ETA (Instant), the chosen or next free
+  /// slot (Scheduled). [withEmoji] is off where the caller draws its own icon.
+  static String? availabilityText(
+    final BuildContext context,
+    final Providers providerDetails, {
+    final bool withEmoji = true,
+  }) {
+    final String bolt = withEmoji ? '\u26A1 ' : '';
+    final String calendar = withEmoji ? '\u{1F4C5} ' : '';
     final ProviderBookingAvailability? a = providerDetails.bookingAvailability;
     if (a != null && a.mode == BookingMode.instant && a.hasEta) {
-      final String range = '${a.etaMin}\u2013${a.etaMax} ${_tr(context, 'minLbl', 'min')}';
+      final String range =
+          '${a.etaMin}\u2013${a.etaMax} ${_tr(context, 'minLbl', 'min')}';
       return a.isAtStore
-          ? '\u26A1 ${_tr(context, 'readyIn', 'Ready in')} $range \u00B7 ${_tr(context, 'visitShop', 'Visit shop')}'
-          : '\u26A1 ${_tr(context, 'arrivesIn', 'Arrives in')} $range';
+          ? '$bolt${_tr(context, 'readyIn', 'Ready in')} $range \u00B7 ${_tr(context, 'visitShop', 'Visit shop')}'
+          : '$bolt${_tr(context, 'arrivesIn', 'Arrives in')} $range';
     }
-    if (a != null && a.mode == BookingMode.scheduled && a.slotDate != null && a.slotTime != null) {
+    if (a != null &&
+        a.mode == BookingMode.scheduled &&
+        a.slotDate != null &&
+        a.slotTime != null) {
+      final bool opens =
+          a.isClosed && a.opensDate != null && a.opensTime != null;
+      final String rawDate = opens ? a.opensDate! : a.slotDate!;
+      final String rawTime = opens ? a.opensTime! : a.slotTime!;
+      bool isToday = false;
       String day;
       try {
-        final DateTime d = DateTime.parse(a.slotDate!);
+        final DateTime d = DateTime.parse(rawDate);
+        isToday = d.isToday();
         final DateTime now = DateTime.now();
-        final bool isTomorrow = DateUtils.isSameDay(d, DateTime(now.year, now.month, now.day + 1));
-        day = d.isToday()
+        final bool isTomorrow = DateUtils.isSameDay(
+          d,
+          DateTime(now.year, now.month, now.day + 1),
+        );
+        day = isToday
             ? 'today'.translate(context: context)
             : isTomorrow
             ? _tr(context, 'tomorrowLbl', 'Tomorrow')
-            : a.slotDate!.formatDate();
+            : rawDate.formatDate();
       } catch (_) {
-        day = a.slotDate!;
+        day = rawDate;
       }
       String time;
       try {
-        time = a.slotTime!.formatTime();
+        time = rawTime.formatTime();
       } catch (_) {
-        time = a.slotTime!;
+        time = rawTime;
+      }
+      if (opens) {
+        return isToday
+            ? '$calendar${_tr(context, 'opensAtLbl', 'Opens at')} $time'
+            : '$calendar${_tr(context, 'opensLbl', 'Opens')}: $day, $time';
       }
       return a.isNextAvailable
-          ? '\u{1F4C5} ${_tr(context, 'nextAvailableLbl', 'Next available')}: $day, $time'
-          : '\u{1F4C5} ${_tr(context, 'availableAt', 'Available')} $day, $time';
+          ? '$calendar${_tr(context, 'nextAvailableLbl', 'Next available')}: $day, $time'
+          : '$calendar${_tr(context, 'availableAt', 'Available')} $day, $time';
     }
     final NextAvailableSlot? slot = providerDetails.nextAvailableSlot;
     if (slot == null ||
@@ -383,7 +409,7 @@ class ProviderCard extends StatelessWidget {
   }
 
   Widget _buildFooter(final BuildContext context) {
-    final String? nextAvailable = _nextAvailableText(context);
+    final String? nextAvailable = availabilityText(context, providerDetails);
 
     return Padding(
       padding: EdgeInsetsDirectional.only(
@@ -502,22 +528,6 @@ class ProviderCard extends StatelessWidget {
                   )
                 : _buildPlainHeader(context),
             _buildFooter(context),
-            if (actionLabel != null)
-              Padding(
-                padding: EdgeInsetsDirectional.only(
-                  start: showBanner ? 12 : 0,
-                  end: showBanner ? 12 : 0,
-                  bottom: showBanner ? 12 : 0,
-                ),
-                child: CustomRoundedButton(
-                  widthPercentage: 1,
-                  height: 44,
-                  showBorder: false,
-                  backgroundColor: context.colors.backgroundBrand,
-                  buttonTitle: actionLabel,
-                  onTap: onTap,
-                ),
-              ),
           ],
         ),
       ),

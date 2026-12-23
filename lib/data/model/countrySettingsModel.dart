@@ -86,10 +86,13 @@ class CountryPaymentGateway {
       mode = json['mode']?.toString() ?? '',
       currency = json['currency']?.toString() ?? '',
       appId = json['app_id']?.toString() ?? '',
+      cards = json['cards']?.toString() == '1',
+      applePay = json['applepay']?.toString() == '1',
+      googlePay = json['googlepay']?.toString() == '1',
       clientKey = _clientKey(json);
 
   /// Lower-case id: `stripe`, `razorpay`, `paystack`, `paypal`,
-  /// `flutterwave`, `xendit`, `cashfree`.
+  /// `flutterwave`, `xendit`, `cashfree`, `afs`.
   final String gateway;
   final String label;
   final String mode;
@@ -97,6 +100,11 @@ class CountryPaymentGateway {
 
   /// Cashfree's `app_id` (it has no client key).
   final String appId;
+
+  /// AFS only: the methods switched on in the admin panel.
+  final bool cards;
+  final bool applePay;
+  final bool googlePay;
 
   /// The public key, whatever the gateway calls it: `key` (Razorpay,
   /// Paystack), `publishable_key` (Stripe), `client_key` (PayPal),

@@ -96,6 +96,8 @@ class PaymentGatewaysSettings {
     this.isCashfreeEnabled,
     this.cashfreeEnvironment,
     this.cashfreeAppId,
+    this.afsMethods = const [],
+    this.afsTestMode = false,
   });
 
   PaymentGatewaysSettings.fromJson(final Map<String, dynamic> json) {
@@ -124,6 +126,14 @@ class PaymentGatewaysSettings {
     isCashfreeEnabled = (json['cashfree_status']?.toString() ?? '') == 'enable';
     cashfreeEnvironment = json['cashfree_mode']?.toString() ?? '';
     cashfreeAppId = json['cashfree_app_id']?.toString() ?? '';
+    afsTestMode = json['afs_mode']?.toString() == 'test';
+    if (json['afs_status']?.toString() == 'enable') {
+      afsMethods = [
+        if (json['afs_applepay']?.toString() == '1') AfsMethod.applePay,
+        if (json['afs_googlepay']?.toString() == '1') AfsMethod.googlePay,
+        if (json['afs_cards']?.toString() == '1') AfsMethod.card,
+      ];
+    }
   }
 
   /// This settings object with the country's payment setup applied
@@ -155,7 +165,9 @@ class PaymentGatewaysSettings {
       ..xenditWebsiteUrl = xenditWebsiteUrl
       ..isCashfreeEnabled = isCashfreeEnabled
       ..cashfreeEnvironment = cashfreeEnvironment
-      ..cashfreeAppId = cashfreeAppId;
+      ..cashfreeAppId = cashfreeAppId
+      ..afsMethods = afsMethods
+      ..afsTestMode = afsTestMode;
 
     if (country.codEnabled != null) {
       merged.isPayLaterEnable = country.codEnabled! ? '1' : '0';
@@ -216,6 +228,14 @@ class PaymentGatewaysSettings {
 
     merged.isXenditEnabled = gateway('xendit') != null;
 
+    final CountryPaymentGateway? afs = gateway('afs');
+    if ((afs?.mode ?? '').isNotEmpty) merged.afsTestMode = afs!.mode == 'test';
+    merged.afsMethods = [
+      if (afs?.applePay ?? false) AfsMethod.applePay,
+      if (afs?.googlePay ?? false) AfsMethod.googlePay,
+      if (afs?.cards ?? false) AfsMethod.card,
+    ];
+
     final CountryPaymentGateway? cashfree = gateway('cashfree');
     merged.isCashfreeEnabled = cashfree != null;
     if (cashfree != null) {
@@ -253,6 +273,12 @@ class PaymentGatewaysSettings {
   String? paypalWebsiteUrl;
   bool? isXenditEnabled;
   String? xenditWebsiteUrl;
+
+  /// [AfsMethod] choices switched on, in the order they are shown. Empty when
+  /// AFS is off.
+  List<String> afsMethods = const [];
+  bool afsTestMode = false;
+
   // Cashfree
   bool? isCashfreeEnabled;
 

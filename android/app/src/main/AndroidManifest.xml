@@ -19,6 +19,16 @@
 
     <!-- Required for the app's canLaunchUrl checks on Android 11+. -->
     <queries>
+        <!-- Google Pay inside the AFS payment page (web view) -->
+        <intent>
+            <action android:name="org.chromium.intent.action.PAY" />
+        </intent>
+        <intent>
+            <action android:name="org.chromium.intent.action.IS_READY_TO_PAY" />
+        </intent>
+        <intent>
+            <action android:name="org.chromium.intent.action.UPDATE_PAYMENT_DETAILS" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="tel" />
@@ -53,6 +63,11 @@
         android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="false">
 
+
+        <!-- Lets the app ask whether this phone is ready for Google Pay -->
+        <meta-data
+            android:name="com.google.android.gms.wallet.api.enabled"
+            android:value="true" />
 
         <!-- Add your Google AdMob App ID here -->
         <meta-data

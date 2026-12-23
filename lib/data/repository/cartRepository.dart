@@ -256,6 +256,43 @@ class CartRepository {
     }
   }
 
+  /// Sets the add-ons of one car of a cart service and returns the repriced cart.
+  Future<Cart> setCartAddons({
+    required final String providerId,
+    required final String serviceId,
+    required final int unitNo,
+    required final Set<int> addonIds,
+  }) async {
+    final Map<String, dynamic> response = await ApiClient.post(
+      url: ApiUrl.manageCartAddons,
+      parameter: {
+        ApiParam.serviceId: serviceId,
+        'unit_no': unitNo,
+        'addon_ids': addonIds.join(','),
+        ApiParam.fromNewApp: 1,
+        ..._addressParam,
+        ApiParam.latitude: HiveRepository.getLatitude,
+        ApiParam.longitude: HiveRepository.getLongitude,
+      },
+      useAuthToken: true,
+    );
+    final dynamic cartData = response['data'] is Map
+        ? response['data']['cart_data']
+        : null;
+    final dynamic carts = cartData is Map ? cartData['carts'] : null;
+    final Cart? cart = response['error'] != true && carts is List
+        ? _primaryCartFromList(
+            carts,
+            matchProviderId: providerId,
+            totals: Map<String, dynamic>.from(cartData as Map),
+          )
+        : null;
+    if (cart == null) {
+      throw ApiException(response['message']?.toString() ?? '');
+    }
+    return cart;
+  }
+
   ///This method is used to remove service from Cart
   Future<Map<String, dynamic>> removeServiceFromCart({
     required final bool useAuthToken,

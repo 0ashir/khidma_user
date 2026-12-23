@@ -15,7 +15,11 @@ class LiveTrackingEtaBanner extends StatelessWidget {
   final bool compact;
   final bool showShareSwitch;
 
-  String _tr(final BuildContext context, final String key, final String fallback) {
+  String _tr(
+    final BuildContext context,
+    final String key,
+    final String fallback,
+  ) {
     final String value = key.translate(context: context);
     return (value.isEmpty || value == key) ? fallback : value;
   }
@@ -28,13 +32,19 @@ class LiveTrackingEtaBanner extends StatelessWidget {
     if (arrived) {
       title = _tr(context, 'technicianArrived', 'Your technician has arrived');
     } else if (data.etaMinutes != null) {
-      title = '${_tr(context, 'arrivingIn', 'Arriving in')} ~${data.etaMinutes} ${_tr(context, 'minLbl', 'min')}';
+      title =
+          '${_tr(context, 'arrivingIn', 'Arriving in')} ~${data.etaMinutes} ${_tr(context, 'minLbl', 'min')}';
       if (data.distanceMeters != null) {
         final double km = data.distanceMeters! / 1000;
-        subtitle = '${km.toStringAsFixed(km < 10 ? 1 : 0)} ${_tr(context, 'kmLbl', 'km')} ${_tr(context, 'awayLbl', 'away')}';
+        subtitle =
+            '${km.toStringAsFixed(km < 10 ? 1 : 0)} ${_tr(context, 'kmLbl', 'km')} ${_tr(context, 'awayLbl', 'away')}';
       }
     } else {
-      title = _tr(context, 'technicianOnTheWay', 'Your technician is on the way');
+      title = _tr(
+        context,
+        'technicianOnTheWay',
+        'Your technician is on the way',
+      );
     }
 
     final Widget info = Row(
@@ -57,7 +67,11 @@ class LiveTrackingEtaBanner extends StatelessWidget {
                 color: context.colors.textPrimary,
               ),
               if (subtitle != null)
-                CustomText(subtitle, fontSize: 12, color: context.colors.textSecondary),
+                CustomText(
+                  subtitle,
+                  fontSize: 12,
+                  color: context.colors.textSecondary,
+                ),
             ],
           ),
         ),
@@ -71,7 +85,11 @@ class LiveTrackingEtaBanner extends StatelessWidget {
       color: context.colors.surfacePrimary,
       borderRadius: 12,
       boxShadow: [
-        BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 2)),
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.12),
+          blurRadius: 10,
+          offset: const Offset(0, 2),
+        ),
       ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -86,7 +104,11 @@ class LiveTrackingEtaBanner extends StatelessWidget {
                 children: [
                   Expanded(
                     child: CustomText(
-                      _tr(context, 'shareMyLocationWithTechnician', 'Share my live location with the technician'),
+                      _tr(
+                        context,
+                        'shareMyLocationWithTechnician',
+                        'Share my live location with the technician',
+                      ),
                       fontSize: 12,
                       color: context.colors.textSecondary,
                     ),

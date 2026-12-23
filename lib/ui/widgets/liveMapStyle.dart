@@ -92,23 +92,35 @@ class LiveMapStyle {
     required Color accent,
     required double size,
     required double pixelRatio,
-  }) => _cached('tech_${accent.toARGB32()}_${size}_$pixelRatio', () {
-    return _render(size, size, pixelRatio, (c) {
-      final Offset o = Offset(size / 2, size / 2);
-      final double r = size / 2;
-      c.drawCircle(o, r, Paint()..color = accent.withValues(alpha: 0.22));
-      c.drawCircle(
-        o.translate(0, 1),
-        r * 0.70,
-        Paint()
-          ..color = Colors.black.withValues(alpha: 0.30)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-      );
-      c.drawCircle(o, r * 0.70, Paint()..color = Colors.white);
-      c.drawCircle(o, r * 0.58, Paint()..color = accent);
-      _glyph(c, Icons.directions_car_filled_rounded, o, r * 0.72, Colors.white);
-    });
-  }, pixelRatio, size, size);
+  }) => _cached(
+    'tech_${accent.toARGB32()}_${size}_$pixelRatio',
+    () {
+      return _render(size, size, pixelRatio, (c) {
+        final Offset o = Offset(size / 2, size / 2);
+        final double r = size / 2;
+        c.drawCircle(o, r, Paint()..color = accent.withValues(alpha: 0.22));
+        c.drawCircle(
+          o.translate(0, 1),
+          r * 0.70,
+          Paint()
+            ..color = Colors.black.withValues(alpha: 0.30)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+        );
+        c.drawCircle(o, r * 0.70, Paint()..color = Colors.white);
+        c.drawCircle(o, r * 0.58, Paint()..color = accent);
+        _glyph(
+          c,
+          Icons.directions_car_filled_rounded,
+          o,
+          r * 0.72,
+          Colors.white,
+        );
+      });
+    },
+    pixelRatio,
+    size,
+    size,
+  );
 
   /// Destination: pin with a house. Anchor bottom-centre.
   static Future<BitmapDescriptor> destinationIcon({
@@ -117,28 +129,34 @@ class LiveMapStyle {
     required double pixelRatio,
   }) {
     final double h = size * 1.25;
-    return _cached('dest_${accent.toARGB32()}_${size}_$pixelRatio', () {
-      return _render(size, h, pixelRatio, (c) {
-        final Path pin = _pinPath(size, h);
-        c.drawPath(
-          pin.shift(const Offset(0, 1)),
-          Paint()
-            ..color = Colors.black.withValues(alpha: 0.30)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-        );
-        c.drawPath(pin, Paint()..color = accent);
-        c.drawPath(
-          pin,
-          Paint()
-            ..color = Colors.white
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = size * 0.06,
-        );
-        final Offset o = Offset(size / 2, size * 0.45);
-        c.drawCircle(o, size * 0.27, Paint()..color = Colors.white);
-        _glyph(c, Icons.home_rounded, o, size * 0.36, accent);
-      });
-    }, pixelRatio, size, h);
+    return _cached(
+      'dest_${accent.toARGB32()}_${size}_$pixelRatio',
+      () {
+        return _render(size, h, pixelRatio, (c) {
+          final Path pin = _pinPath(size, h);
+          c.drawPath(
+            pin.shift(const Offset(0, 1)),
+            Paint()
+              ..color = Colors.black.withValues(alpha: 0.30)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+          );
+          c.drawPath(pin, Paint()..color = accent);
+          c.drawPath(
+            pin,
+            Paint()
+              ..color = Colors.white
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = size * 0.06,
+          );
+          final Offset o = Offset(size / 2, size * 0.45);
+          c.drawCircle(o, size * 0.27, Paint()..color = Colors.white);
+          _glyph(c, Icons.home_rounded, o, size * 0.36, accent);
+        });
+      },
+      pixelRatio,
+      size,
+      h,
+    );
   }
 
   /// Same designs as Flutter widgets for the OpenStreetMap path.
@@ -205,7 +223,13 @@ class LiveMapStyle {
       ..close();
   }
 
-  static void _glyph(Canvas c, IconData icon, Offset centre, double size, Color color) {
+  static void _glyph(
+    Canvas c,
+    IconData icon,
+    Offset centre,
+    double size,
+    Color color,
+  ) {
     final TextPainter tp = TextPainter(
       text: TextSpan(
         text: String.fromCharCode(icon.codePoint),

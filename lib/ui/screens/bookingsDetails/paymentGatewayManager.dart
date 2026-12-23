@@ -115,6 +115,74 @@ class PaymentGatewayManager {
       case 'cashfree':
         await _handleCashfreePayment();
         break;
+      case AfsMethod.card:
+      case AfsMethod.applePay:
+      case AfsMethod.googlePay:
+        await _handleAfsPayment(paymentMethod);
+        break;
+    }
+  }
+
+  /// Extra charges are paid on AFS's full page: there is no checkout form here.
+  Future<void> _handleAfsPayment(final String type) async {
+    final AddTransactionCubit transactions = context
+        .read<AddTransactionCubit>();
+    final AfsFormController form = AfsFormController();
+    try {
+      await transactions.addTransaction(
+        status: "pending",
+        orderID: placedOrderId,
+        isAdditionalCharge: '1',
+        paymentGatewayName: 'afs',
+      );
+      final AddTransactionState state = transactions.state;
+      if (state is AddTransactionFailure)
+        throw ApiException(state.errorMessage);
+      final AfsCheckout checkout = await AfsRepository().createCheckout(
+        transactionId: transactions.getTransactionId() ?? '',
+      );
+      if (!context.mounted) return;
+      AfsResult result = AfsResult.paid;
+      if (!checkout.alreadyPaid &&
+          type == AfsMethod.googlePay &&
+          Platform.isAndroid) {
+        result = await AfsPaymentScreen.payWithGooglePay(
+          context,
+          checkout: checkout,
+        );
+      } else if (!checkout.alreadyPaid) {
+        form.openCheckout(checkout, type, arabic: isArabicApp(context));
+        result = await AfsPaymentScreen.open(
+          context,
+          controller: form,
+          transactionId: checkout.transactionId,
+        );
+      }
+      if (!context.mounted) return;
+      if (result == AfsResult.paid) {
+        _navigateToOrderConfirmation(
+          isSuccess: true,
+          paymentGatewayName: 'afs',
+        );
+        return;
+      }
+      // The unpaid charge stays open on the server; the next try uses it again.
+      UiUtils.showMessage(
+        context,
+        afsText(context, switch (result) {
+          AfsResult.pending => 'paymentStillChecking',
+          AfsResult.dismissed => 'paymentLeft',
+          _ => 'cardNotAccepted',
+        }),
+        result == AfsResult.failed
+            ? ToastificationType.error
+            : ToastificationType.info,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      UiUtils.showMessage(context, e.toString(), ToastificationType.error);
+    } finally {
+      form.dispose();
     }
   }
 

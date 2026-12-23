@@ -40,8 +40,13 @@ class InstantEtaRepository {
       useAuthToken: true,
     );
     final data = response['data'];
-    if (response['error'] == true || data is! Map || data['instant_available'] != true) {
-      return InstantEtaResult(available: false, message: response['message']?.toString());
+    if (response['error'] == true ||
+        data is! Map ||
+        data['instant_available'] != true) {
+      return InstantEtaResult(
+        available: false,
+        message: response['message']?.toString(),
+      );
     }
     return InstantEtaResult(
       available: true,
@@ -67,7 +72,11 @@ class InstantEtaCard extends StatelessWidget {
   final InstantEtaResult? result;
   final VoidCallback onChooseAnotherTime;
 
-  String _tr(final BuildContext context, final String key, final String fallback) {
+  String _tr(
+    final BuildContext context,
+    final String key,
+    final String fallback,
+  ) {
     final String value = key.translate(context: context);
     return (value.isEmpty || value == key) ? fallback : value;
   }
@@ -81,7 +90,11 @@ class InstantEtaCard extends StatelessWidget {
     String title;
     String subtitle;
     if (isLoading || r == null) {
-      title = _tr(context, 'checkingInstantAvailability', 'Checking who can come now...');
+      title = _tr(
+        context,
+        'checkingInstantAvailability',
+        'Checking who can come now...',
+      );
       subtitle = '';
     } else if (available && r.etaMin != null && r.etaMax != null) {
       title = r.atStore
@@ -93,8 +106,16 @@ class InstantEtaCard extends StatelessWidget {
         'Estimated time, confirmed once a technician is assigned.',
       );
     } else {
-      title = _tr(context, 'instantNotAvailableTitle', 'This provider cannot come right now');
-      subtitle = _tr(context, 'instantNotAvailableSubtitle', 'Choose a date and time instead.');
+      title = _tr(
+        context,
+        'instantNotAvailableTitle',
+        'This provider cannot come right now',
+      );
+      subtitle = _tr(
+        context,
+        'instantNotAvailableSubtitle',
+        'Choose a date and time instead.',
+      );
     }
 
     return CustomContainer(
@@ -102,7 +123,9 @@ class InstantEtaCard extends StatelessWidget {
       color: context.colors.surfacePrimary,
       borderRadius: 12,
       border: Border.all(
-        color: available ? context.colors.borderBrand : context.colors.borderDefault,
+        color: available
+            ? context.colors.borderBrand
+            : context.colors.borderDefault,
         width: available ? 1.5 : 1,
       ),
       child: Column(
@@ -115,7 +138,11 @@ class InstantEtaCard extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 color: context.colors.backgroundBrandSubtle,
                 borderRadius: 12,
-                child: Icon(Icons.bolt_rounded, size: 18, color: context.colors.iconBrand),
+                child: Icon(
+                  Icons.bolt_rounded,
+                  size: 18,
+                  color: context.colors.iconBrand,
+                ),
               ),
               const CustomSizedBox(width: 10),
               Expanded(
@@ -136,15 +163,27 @@ class InstantEtaCard extends StatelessWidget {
                     ),
                     if (subtitle.isNotEmpty) ...[
                       const CustomSizedBox(height: 2),
-                      CustomText(subtitle, fontSize: 12, color: context.colors.textSecondary),
+                      CustomText(
+                        subtitle,
+                        fontSize: 12,
+                        color: context.colors.textSecondary,
+                      ),
                     ],
                   ],
                 ),
               ),
               if (isLoading)
-                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               else if (available)
-                Icon(Icons.check_circle, size: 22, color: context.colors.iconBrand),
+                Icon(
+                  Icons.check_circle,
+                  size: 22,
+                  color: context.colors.iconBrand,
+                ),
             ],
           ),
           const CustomSizedBox(height: 10),
@@ -155,11 +194,19 @@ class InstantEtaCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 10),
               child: Row(
                 children: [
-                  Icon(Icons.calendar_month_rounded, size: 18, color: context.colors.iconBrand),
+                  Icon(
+                    Icons.calendar_month_rounded,
+                    size: 18,
+                    color: context.colors.iconBrand,
+                  ),
                   const CustomSizedBox(width: 8),
                   Expanded(
                     child: CustomText(
-                      _tr(context, 'chooseAnotherDateTime', 'Choose another date & time'),
+                      _tr(
+                        context,
+                        'chooseAnotherDateTime',
+                        'Choose another date & time',
+                      ),
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: context.colors.textBrand,

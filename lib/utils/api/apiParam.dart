@@ -128,6 +128,9 @@ class ApiParam {
   //stripe
   static const String paymentIntentId = 'payment_intent_id';
 
+  //AFS
+  static const String checkoutId = 'checkout_id';
+
   //custom fields
   static const String customFields = 'custom_fields';
 

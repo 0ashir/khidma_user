@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../app/generalImports.dart';
@@ -72,8 +71,16 @@ class _MiniMapWidgetState extends State<MiniMapWidget> {
     final Color accent = context.colors.textBrand;
     final double ratio = MediaQuery.devicePixelRatioOf(context);
     final results = await Future.wait([
-      LiveMapStyle.technicianIcon(accent: accent, size: _techSize, pixelRatio: ratio),
-      LiveMapStyle.destinationIcon(accent: accent, size: _destSize, pixelRatio: ratio),
+      LiveMapStyle.technicianIcon(
+        accent: accent,
+        size: _techSize,
+        pixelRatio: ratio,
+      ),
+      LiveMapStyle.destinationIcon(
+        accent: accent,
+        size: _destSize,
+        pixelRatio: ratio,
+      ),
     ]);
     if (!mounted) return;
     setState(() {
@@ -148,7 +155,10 @@ class _MiniMapWidgetState extends State<MiniMapWidget> {
         googleIcon:
             _handymanIcon ??
             BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
-        osmChild: LiveMapStyle.technicianWidget(context.colors.textBrand, _techSize),
+        osmChild: LiveMapStyle.technicianWidget(
+          context.colors.textBrand,
+          _techSize,
+        ),
       ),
       if (orderPos != null)
         AppMapMarker(
@@ -157,10 +167,12 @@ class _MiniMapWidgetState extends State<MiniMapWidget> {
           googleIcon:
               _orderIcon ??
               BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
-          osmChild: LiveMapStyle.destinationWidget(context.colors.textBrand, _destSize),
+          osmChild: LiveMapStyle.destinationWidget(
+            context.colors.textBrand,
+            _destSize,
+          ),
         ),
     ];
-
 
     return Hero(
       tag: 'live-tracking-map-${widget.orderId}',

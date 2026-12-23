@@ -167,154 +167,170 @@ class CustomNavigationBarState extends State<CustomNavigationBar>
                             // Home draws it above its cart bar instead.
                             if (!attachedToCartBar) const ActiveTripBar(),
                             ClipShadowBottom(
-                          child: CustomContainer(
-                            width: double.infinity,
-                            color: context.colors.backgroundPrimary,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 4,
-                              horizontal: 4,
-                            ),
-                            borderRadiusStyle: attachedToCartBar
-                                ? null
-                                : const BorderRadius.vertical(
-                                    top: Radius.circular(16),
+                              child: CustomContainer(
+                                width: double.infinity,
+                                color: context.colors.backgroundPrimary,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                  horizontal: 4,
+                                ),
+                                borderRadiusStyle: attachedToCartBar
+                                    ? null
+                                    : const BorderRadius.vertical(
+                                        top: Radius.circular(16),
+                                      ),
+                                clipBehavior: Clip.antiAlias,
+                                border: attachedToCartBar
+                                    ? Border(
+                                        top: BorderSide(
+                                          color: context.colors.borderDefault,
+                                          width: 1,
+                                        ),
+                                      )
+                                    : null,
+                                boxShadow: attachedToCartBar
+                                    ? null
+                                    : [
+                                        BoxShadow(
+                                          color: context
+                                              .colors
+                                              .overlayFooterShadow,
+                                          blurRadius: 16,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                child: BottomNavigationBar(
+                                  backgroundColor: Colors.transparent,
+                                  selectedItemColor: context.colors.textBrand,
+                                  unselectedItemColor:
+                                      context.colors.textSecondary,
+                                  selectedLabelStyle: const TextStyle(
+                                    fontSize: 11,
+                                    height: 16 / 11,
+                                    fontWeight: FontWeight.w700,
                                   ),
-                            clipBehavior: Clip.antiAlias,
-                            border: attachedToCartBar
-                                ? Border(
-                                    top: BorderSide(
-                                      color: context.colors.borderDefault,
-                                      width: 1,
+                                  unselectedLabelStyle: const TextStyle(
+                                    fontSize: 11,
+                                    height: 16 / 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  currentIndex:
+                                      selectedIndexOfBottomNavigationBar.value,
+                                  showUnselectedLabels: true,
+                                  showSelectedLabels: true,
+                                  elevation: 0,
+                                  type: BottomNavigationBarType.fixed,
+                                  onTap: (final int selectedIndex) {
+                                    final previousSelectedIndex =
+                                        selectedIndexOfBottomNavigationBar
+                                            .value;
+                                    selectedIndexOfBottomNavigationBar.value =
+                                        selectedIndex;
+                                    //animate scroll to top when pressing the item twice
+                                    if (previousSelectedIndex ==
+                                            selectedIndex &&
+                                        scrollControllerList[selectedIndex]
+                                            .hasClients &&
+                                        scrollControllerList[selectedIndex]
+                                            .positions
+                                            .isNotEmpty) {
+                                      try {
+                                        scrollControllerList[selectedIndex]
+                                            .animateTo(
+                                              0,
+                                              duration: const Duration(
+                                                milliseconds: 500,
+                                              ),
+                                              curve: Curves.easeInOut,
+                                            );
+                                      } catch (e) {
+                                        debugPrint(
+                                          'Error animating scroll: $e',
+                                        );
+                                      }
+                                    }
+
+                                    if (HiveRepository.getUserToken == '' &&
+                                        selectedIndex == 1 &&
+                                        previousSelectedIndex != 1) {
+                                      UiUtils.showBottomSheet(
+                                        context: context,
+                                        enableDrag: true,
+                                        isScrollControlled: true,
+                                        useSafeArea: true,
+                                        child: const LoginRequiredBottomSheet(),
+                                      );
+                                    }
+                                    if (HiveRepository.getUserToken == '' &&
+                                        selectedIndex == 3 &&
+                                        previousSelectedIndex != 3) {
+                                      UiUtils.showBottomSheet(
+                                        context: context,
+                                        enableDrag: true,
+                                        isScrollControlled: true,
+                                        useSafeArea: true,
+                                        child: const LoginRequiredBottomSheet(),
+                                      );
+                                    }
+                                  },
+                                  items: [
+                                    _getBottomNavigationBarItem(
+                                      activeImage: AppAssets.activeExplore,
+                                      deActiveImage: AppAssets.inactiveExplore,
+                                      title: 'home'.translate(context: context),
+                                      index: 0,
+                                      currentIndex:
+                                          selectedIndexOfBottomNavigationBar
+                                              .value,
                                     ),
-                                  )
-                                : null,
-                            boxShadow: attachedToCartBar
-                                ? null
-                                : [
-                                    BoxShadow(
-                                      color: context.colors.overlayFooterShadow,
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 2),
+                                    _getBottomNavigationBarItem(
+                                      activeImage: AppAssets.activeBooking,
+                                      deActiveImage: AppAssets.inactiveBooking,
+                                      title: 'booking'.translate(
+                                        context: context,
+                                      ),
+                                      index: 1,
+                                      currentIndex:
+                                          selectedIndexOfBottomNavigationBar
+                                              .value,
+                                    ),
+                                    _getBottomNavigationBarItem(
+                                      activeImage: AppAssets.activeChat,
+                                      deActiveImage: AppAssets.inactiveChat,
+                                      title: 'chat'.translate(context: context),
+                                      index: 2,
+                                      currentIndex:
+                                          selectedIndexOfBottomNavigationBar
+                                              .value,
+                                      iconBuilder: (icon) =>
+                                          _ChatNavIconWithBadge(icon: icon),
+                                    ),
+                                    _getBottomNavigationBarItem(
+                                      activeImage: AppAssets.activeMyReq,
+                                      deActiveImage: AppAssets.inactiveMyReq,
+                                      title: 'myRequests'.translate(
+                                        context: context,
+                                      ),
+                                      index: 3,
+                                      currentIndex:
+                                          selectedIndexOfBottomNavigationBar
+                                              .value,
+                                    ),
+                                    _getBottomNavigationBarItem(
+                                      activeImage: AppAssets.activeProfile,
+                                      deActiveImage: AppAssets.inactiveProfile,
+                                      title: 'profile'.translate(
+                                        context: context,
+                                      ),
+                                      index: 4,
+                                      currentIndex:
+                                          selectedIndexOfBottomNavigationBar
+                                              .value,
                                     ),
                                   ],
-                            child: BottomNavigationBar(
-                              backgroundColor: Colors.transparent,
-                              selectedItemColor: context.colors.textBrand,
-                              unselectedItemColor: context.colors.textSecondary,
-                              selectedLabelStyle: const TextStyle(
-                                fontSize: 11,
-                                height: 16 / 11,
-                                fontWeight: FontWeight.w700,
+                                ),
                               ),
-                              unselectedLabelStyle: const TextStyle(
-                                fontSize: 11,
-                                height: 16 / 11,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              currentIndex:
-                                  selectedIndexOfBottomNavigationBar.value,
-                              showUnselectedLabels: true,
-                              showSelectedLabels: true,
-                              elevation: 0,
-                              type: BottomNavigationBarType.fixed,
-                              onTap: (final int selectedIndex) {
-                                final previousSelectedIndex =
-                                    selectedIndexOfBottomNavigationBar.value;
-                                selectedIndexOfBottomNavigationBar.value =
-                                    selectedIndex;
-                                //animate scroll to top when pressing the item twice
-                                if (previousSelectedIndex == selectedIndex &&
-                                    scrollControllerList[selectedIndex]
-                                        .hasClients &&
-                                    scrollControllerList[selectedIndex]
-                                        .positions
-                                        .isNotEmpty) {
-                                  try {
-                                    scrollControllerList[selectedIndex]
-                                        .animateTo(
-                                          0,
-                                          duration: const Duration(
-                                            milliseconds: 500,
-                                          ),
-                                          curve: Curves.easeInOut,
-                                        );
-                                  } catch (e) {
-                                    debugPrint('Error animating scroll: $e');
-                                  }
-                                }
-
-                                if (HiveRepository.getUserToken == '' &&
-                                    selectedIndex == 1 &&
-                                    previousSelectedIndex != 1) {
-                                  UiUtils.showBottomSheet(
-                                    context: context,
-                                    enableDrag: true,
-                                    isScrollControlled: true,
-                                    useSafeArea: true,
-                                    child: const LoginRequiredBottomSheet(),
-                                  );
-                                }
-                                if (HiveRepository.getUserToken == '' &&
-                                    selectedIndex == 3 &&
-                                    previousSelectedIndex != 3) {
-                                  UiUtils.showBottomSheet(
-                                    context: context,
-                                    enableDrag: true,
-                                    isScrollControlled: true,
-                                    useSafeArea: true,
-                                    child: const LoginRequiredBottomSheet(),
-                                  );
-                                }
-                              },
-                              items: [
-                                _getBottomNavigationBarItem(
-                                  activeImage: AppAssets.activeExplore,
-                                  deActiveImage: AppAssets.inactiveExplore,
-                                  title: 'home'.translate(context: context),
-                                  index: 0,
-                                  currentIndex:
-                                      selectedIndexOfBottomNavigationBar.value,
-                                ),
-                                _getBottomNavigationBarItem(
-                                  activeImage: AppAssets.activeBooking,
-                                  deActiveImage: AppAssets.inactiveBooking,
-                                  title: 'booking'.translate(context: context),
-                                  index: 1,
-                                  currentIndex:
-                                      selectedIndexOfBottomNavigationBar.value,
-                                ),
-                                _getBottomNavigationBarItem(
-                                  activeImage: AppAssets.activeChat,
-                                  deActiveImage: AppAssets.inactiveChat,
-                                  title: 'chat'.translate(context: context),
-                                  index: 2,
-                                  currentIndex:
-                                      selectedIndexOfBottomNavigationBar.value,
-                                  iconBuilder: (icon) =>
-                                      _ChatNavIconWithBadge(icon: icon),
-                                ),
-                                _getBottomNavigationBarItem(
-                                  activeImage: AppAssets.activeMyReq,
-                                  deActiveImage: AppAssets.inactiveMyReq,
-                                  title: 'myRequests'.translate(
-                                    context: context,
-                                  ),
-                                  index: 3,
-                                  currentIndex:
-                                      selectedIndexOfBottomNavigationBar.value,
-                                ),
-                                _getBottomNavigationBarItem(
-                                  activeImage: AppAssets.activeProfile,
-                                  deActiveImage: AppAssets.inactiveProfile,
-                                  title: 'profile'.translate(context: context),
-                                  index: 4,
-                                  currentIndex:
-                                      selectedIndexOfBottomNavigationBar.value,
-                                ),
-                              ],
                             ),
-                          ),
-                        ),
                           ],
                         );
                       },

@@ -2,7 +2,11 @@ import 'package:e_demand/app/generalImports.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 
-String _tr(final BuildContext context, final String key, final String fallback) {
+String _tr(
+  final BuildContext context,
+  final String key,
+  final String fallback,
+) {
   final String value = key.translate(context: context);
   return (value.isEmpty || value == key) ? fallback : value;
 }
@@ -22,7 +26,10 @@ Future<bool> pickScheduledDateTime(final BuildContext context) async {
     context: context,
     firstDate: first,
     lastDate: last,
-    initialDate: initialDate != null && !initialDate.isBefore(first) && !initialDate.isAfter(last)
+    initialDate:
+        initialDate != null &&
+            !initialDate.isBefore(first) &&
+            !initialDate.isAfter(last)
         ? initialDate
         : first,
     helpText: _tr(context, 'selectDate', 'Select date'),
@@ -44,7 +51,13 @@ Future<bool> pickScheduledDateTime(final BuildContext context) async {
   );
   if (time == null || !context.mounted) return false;
 
-  final DateTime chosen = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  final DateTime chosen = DateTime(
+    date.year,
+    date.month,
+    date.day,
+    time.hour,
+    time.minute,
+  );
   if (chosen.isBefore(now)) {
     UiUtils.showMessage(
       context,
@@ -68,24 +81,32 @@ class BookingModeToggle extends StatelessWidget {
   final VoidCallback onChanged;
 
   @override
-  Widget build(final BuildContext context) => ValueListenableBuilder<BookingMode?>(
+  Widget build(
+    final BuildContext context,
+  ) => ValueListenableBuilder<BookingMode?>(
     valueListenable: BookingModeSelection.mode,
     builder: (context, mode, _) {
       final bool scheduled = mode == BookingMode.scheduled;
       String scheduledLabel = _tr(context, 'scheduledLbl', 'Scheduled');
-      if (scheduled && BookingModeSelection.scheduledDate != null && BookingModeSelection.scheduledTime != null) {
+      if (scheduled &&
+          BookingModeSelection.scheduledDate != null &&
+          BookingModeSelection.scheduledTime != null) {
         try {
           final DateTime d = DateTime.parse(
             '${BookingModeSelection.scheduledDate} ${BookingModeSelection.scheduledTime}',
           );
           final String day = d.isToday()
               ? 'today'.translate(context: context)
-              : intl.DateFormat('EEE d MMM', Localizations.localeOf(context).languageCode).format(d);
-          scheduledLabel = '$day, ${BookingModeSelection.scheduledTime!.formatTime()}';
+              : intl.DateFormat(
+                  'EEE d MMM',
+                  isArabicApp(context) ? 'ar' : 'en',
+                ).format(d);
+          scheduledLabel =
+              '$day, ${BookingModeSelection.scheduledTime!.formatTime()}';
         } catch (_) {}
       }
       return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: CustomContainer(
           padding: const EdgeInsets.all(4),
           color: context.colors.surfacePrimary,
@@ -138,7 +159,7 @@ class BookingModeToggle extends StatelessWidget {
     borderRadius: BorderRadius.circular(9),
     child: AnimatedContainer(
       duration: const Duration(milliseconds: 180),
-      height: 40,
+      height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: selected ? context.colors.backgroundBrand : Colors.transparent,
@@ -147,7 +168,11 @@ class BookingModeToggle extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: selected ? Colors.white : context.colors.iconPrimary),
+          Icon(
+            icon,
+            size: 18,
+            color: selected ? Colors.white : context.colors.iconPrimary,
+          ),
           const CustomSizedBox(width: 6),
           Flexible(
             child: CustomText(
@@ -160,7 +185,11 @@ class BookingModeToggle extends StatelessWidget {
           ),
           if (trailing != null) ...[
             const CustomSizedBox(width: 4),
-            Icon(trailing, size: 14, color: selected ? Colors.white : context.colors.iconPrimary),
+            Icon(
+              trailing,
+              size: 14,
+              color: selected ? Colors.white : context.colors.iconPrimary,
+            ),
           ],
         ],
       ),

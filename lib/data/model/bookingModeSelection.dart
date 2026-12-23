@@ -19,7 +19,20 @@ class ProviderBookingAvailability {
     this.slotDate,
     this.slotTime,
     this.isNextAvailable = false,
+    this.status,
+    this.opensDate,
+    this.opensTime,
   });
+
+  /// Next-available only: 'busy' or 'closed' (null from an older server).
+  final String? status;
+
+  /// Closed only: when the provider opens next (provider-local).
+  final String? opensDate;
+  final String? opensTime;
+
+  bool get isBusy => isNextAvailable && status == 'busy';
+  bool get isClosed => isNextAvailable && status == 'closed';
 
   /// First free scheduled slot from tomorrow (shown when nobody can come now).
   final bool isNextAvailable;
@@ -39,10 +52,17 @@ class ProviderBookingAvailability {
   bool get isAtStore => serviceMode == 'at_store';
   bool get hasEta => etaMin != null && etaMax != null;
 
-  static ProviderBookingAvailability? fromJson(final String? bookingMode, final Object? json) {
-    if (json is! Map || !const ['instant', 'scheduled', 'next_available'].contains(bookingMode)) return null;
+  static ProviderBookingAvailability? fromJson(
+    final String? bookingMode,
+    final Object? json,
+  ) {
+    if (json is! Map ||
+        !const ['instant', 'scheduled', 'next_available'].contains(bookingMode))
+      return null;
     return ProviderBookingAvailability(
-      mode: bookingMode == 'instant' ? BookingMode.instant : BookingMode.scheduled,
+      mode: bookingMode == 'instant'
+          ? BookingMode.instant
+          : BookingMode.scheduled,
       isNextAvailable: bookingMode == 'next_available',
       serviceMode: json['mode']?.toString(),
       etaMin: int.tryParse(json['eta_min']?.toString() ?? ''),
@@ -50,6 +70,9 @@ class ProviderBookingAvailability {
       distanceKm: json['distance_km']?.toString(),
       slotDate: json['slot_date']?.toString(),
       slotTime: json['slot_time']?.toString(),
+      status: json['status']?.toString(),
+      opensDate: json['opens_date']?.toString(),
+      opensTime: json['opens_time']?.toString(),
     );
   }
 }
@@ -58,7 +81,9 @@ class BookingModeSelection {
   BookingModeSelection._();
 
   /// Null = not chosen (booking started elsewhere): the old flow is used.
-  static final ValueNotifier<BookingMode?> mode = ValueNotifier<BookingMode?>(null);
+  static final ValueNotifier<BookingMode?> mode = ValueNotifier<BookingMode?>(
+    null,
+  );
 
   /// Scheduled: date (yyyy-MM-dd) and time (HH:mm:ss) picked above the list.
   static String? scheduledDate;
@@ -77,8 +102,15 @@ class BookingModeSelection {
     mode.value = BookingMode.scheduled;
   }
 
-  static void rememberSlot(final String providerId, final ProviderBookingAvailability? a) {
-    if (a == null || a.mode != BookingMode.scheduled || a.slotDate == null || a.slotTime == null) return;
+  static void rememberSlot(
+    final String providerId,
+    final ProviderBookingAvailability? a,
+  ) {
+    if (a == null ||
+        a.mode != BookingMode.scheduled ||
+        a.slotDate == null ||
+        a.slotTime == null)
+      return;
     _providerSlots[providerId] = [a.slotDate!, a.slotTime!];
   }
 
@@ -86,7 +118,9 @@ class BookingModeSelection {
   static List<String>? scheduledSlotFor(final String providerId) {
     if (mode.value != BookingMode.scheduled) return null;
     return _providerSlots[providerId] ??
-        (scheduledDate != null && scheduledTime != null ? [scheduledDate!, scheduledTime!] : null);
+        (scheduledDate != null && scheduledTime != null
+            ? [scheduledDate!, scheduledTime!]
+            : null);
   }
 
   static void clear() {

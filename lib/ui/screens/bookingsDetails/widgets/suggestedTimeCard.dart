@@ -47,7 +47,9 @@ class _SuggestedTimeCardState extends State<SuggestedTimeCard> {
       final bool? sure = await showDialog<bool>(
         context: context,
         builder: (final ctx) => AlertDialog(
-          title: Text(_tr('declineSuggestedTimeTitle', 'Decline the new time?')),
+          title: Text(
+            _tr('declineSuggestedTimeTitle', 'Decline the new time?'),
+          ),
           content: Text(
             _tr('declineSuggestedTimeBody', 'Your booking will be cancelled.'),
           ),
@@ -102,7 +104,9 @@ class _SuggestedTimeCardState extends State<SuggestedTimeCard> {
       padding: const EdgeInsets.all(14),
       color: context.colors.backgroundPrimary,
       borderRadius: 12,
-      border: Border.all(color: context.colors.iconBrand.withValues(alpha: 0.4)),
+      border: Border.all(
+        color: context.colors.iconBrand.withValues(alpha: 0.4),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -112,7 +116,10 @@ class _SuggestedTimeCardState extends State<SuggestedTimeCard> {
               const CustomSizedBox(width: 8),
               Expanded(
                 child: CustomText(
-                  _tr('newTimeSuggestedTitle', 'The provider suggested a new time'),
+                  _tr(
+                    'newTimeSuggestedTitle',
+                    'The provider suggested a new time',
+                  ),
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: context.colors.textPrimary,
@@ -150,7 +157,9 @@ class _SuggestedTimeCardState extends State<SuggestedTimeCard> {
                   buttonTitle: _tr('declineLbl', 'Decline'),
                   onTap: () => _answer(false),
                   child: _busyAccept == false
-                      ? CustomCircularProgressIndicator(color: context.colors.iconBrand)
+                      ? CustomCircularProgressIndicator(
+                          color: context.colors.iconBrand,
+                        )
                       : null,
                 ),
               ),
@@ -164,7 +173,9 @@ class _SuggestedTimeCardState extends State<SuggestedTimeCard> {
                   buttonTitle: _tr('acceptLbl', 'Accept'),
                   onTap: () => _answer(true),
                   child: _busyAccept == true
-                      ? const CustomCircularProgressIndicator(color: Colors.white)
+                      ? const CustomCircularProgressIndicator(
+                          color: Colors.white,
+                        )
                       : null,
                 ),
               ),

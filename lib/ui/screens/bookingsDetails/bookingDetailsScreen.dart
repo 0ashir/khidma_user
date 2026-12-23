@@ -193,6 +193,10 @@ class _BookingDetailsState extends State<BookingDetails> {
           isPayLaterAllowed: isPayLaterAllowed,
           isOnlinePaymentAllowed: isOnlineAllowed,
         );
+    // The sheet with the list opens later, so the answer is there in time.
+    AfsWallets.prepare().then((final changed) {
+      if (changed && mounted) _initializePaymentMethods();
+    });
   }
 
   @override
@@ -209,6 +213,10 @@ class _BookingDetailsState extends State<BookingDetails> {
         return (paymentType: "cod", paymentImage: AppAssets.cod);
       case "stripe":
         return (paymentType: "stripe", paymentImage: AppAssets.card);
+      case AfsMethod.card:
+      case AfsMethod.applePay:
+      case AfsMethod.googlePay:
+        return (paymentType: "afs", paymentImage: AppAssets.card);
       case "razorpay":
         return (paymentType: "razorpay", paymentImage: AppAssets.razorpay);
       case "paystack":
@@ -407,7 +415,11 @@ class _BookingDetailsState extends State<BookingDetails> {
             const CustomSizedBox(height: 16),
             _buildCustomJobProviderNoteContainer(),
           ],
-          if ((booking.carPlateNumber ?? '').isNotEmpty) ...[
+          // Newer bookings show each plate with its service instead.
+          if ((booking.carPlateNumber ?? '').isNotEmpty &&
+              !(booking.services ?? const []).any(
+                (final s) => s.units.any((final u) => u.plate.isNotEmpty),
+              )) ...[
             const CustomSizedBox(height: 16),
             _buildCarPlateSection(booking.carPlateNumber!),
           ],
@@ -816,7 +828,8 @@ class _BookingDetailsState extends State<BookingDetails> {
                         return ValueListenableBuilder(
                           valueListenable: isPaymentLoading,
                           builder: (context, isLoading, _) {
-                            return CustomRoundedButton(
+                            final CustomRoundedButton
+                            button = CustomRoundedButton(
                               buttonTitle: value,
                               showBorder: true,
                               widthPercentage: 0.8,
@@ -844,6 +857,7 @@ class _BookingDetailsState extends State<BookingDetails> {
 
                                 if (selectedPaymentMethod == 'razorpay' ||
                                     selectedPaymentMethod == 'stripe' ||
+                                    AfsMethod.isAfs(selectedPaymentMethod) ||
                                     selectedPaymentMethod == 'cashfree') {
                                   await _processDirectPayment(
                                     _totalAdditionalCharge,
@@ -873,6 +887,18 @@ class _BookingDetailsState extends State<BookingDetails> {
                                     )
                                   : null,
                             );
+                            // Google requires its own button for Google Pay.
+                            if (selectedPaymentMethod == AfsMethod.googlePay &&
+                                Platform.isAndroid) {
+                              return FractionallySizedBox(
+                                widthFactor: 0.8,
+                                child: GooglePayButton(
+                                  onPressed: () => button.onTap?.call(),
+                                  busy: isLoading,
+                                ),
+                              );
+                            }
+                            return button;
                           },
                         );
                       },

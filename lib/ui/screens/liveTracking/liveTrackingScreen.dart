@@ -1,4 +1,3 @@
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -98,8 +97,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
     final Color accent = context.colors.textBrand;
     final double ratio = MediaQuery.devicePixelRatioOf(context);
     final results = await Future.wait([
-      LiveMapStyle.destinationIcon(accent: accent, size: _destSize, pixelRatio: ratio),
-      LiveMapStyle.technicianIcon(accent: accent, size: _techSize, pixelRatio: ratio),
+      LiveMapStyle.destinationIcon(
+        accent: accent,
+        size: _destSize,
+        pixelRatio: ratio,
+      ),
+      LiveMapStyle.technicianIcon(
+        accent: accent,
+        size: _techSize,
+        pixelRatio: ratio,
+      ),
     ]);
     if (!mounted) return;
     setState(() {
@@ -130,17 +137,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
   }
 
   void _draw(LiveTrackingDataModel data, AppLatLng providerPos) {
-
     if (_hasOrderPosition) {
       final orderPos = AppLatLng(widget.orderLat!, widget.orderLng!);
-    final bool hasRouteLine = data.routePoints.length >= 2;
-    final List<AppLatLng> routeLine = hasRouteLine
-        ? (_progress..setRoute(data.routePoints)).ahead(providerPos)
-        : [providerPos, orderPos];
-    // Like Google Maps: draw the car on the road, not beside it.
-    final AppLatLng carOnMap = hasRouteLine
-        ? (_progress.snappedCar ?? providerPos)
-        : providerPos;
+      final bool hasRouteLine = data.routePoints.length >= 2;
+      final List<AppLatLng> routeLine = hasRouteLine
+          ? (_progress..setRoute(data.routePoints)).ahead(providerPos)
+          : [providerPos, orderPos];
+      // Like Google Maps: draw the car on the road, not beside it.
+      final AppLatLng carOnMap = hasRouteLine
+          ? (_progress.snappedCar ?? providerPos)
+          : providerPos;
       final markers = [
         AppMapMarker(
           id: 'order_location',
@@ -148,7 +154,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
           googleIcon:
               _orderIcon ??
               BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
-          osmChild: LiveMapStyle.destinationWidget(context.colors.textBrand, _destSize),
+          osmChild: LiveMapStyle.destinationWidget(
+            context.colors.textBrand,
+            _destSize,
+          ),
           infoWindowTitle: 'serviceLocation'.translate(context: context),
         ),
         AppMapMarker(
@@ -158,7 +167,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
           googleIcon:
               _providerIcon ??
               BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
-          osmChild: LiveMapStyle.technicianWidget(context.colors.textBrand, _techSize),
+          osmChild: LiveMapStyle.technicianWidget(
+            context.colors.textBrand,
+            _techSize,
+          ),
           infoWindowTitle: 'providerLocation'.translate(context: context),
         ),
       ];
@@ -191,7 +203,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                 BitmapDescriptor.defaultMarkerWithHue(
                   BitmapDescriptor.hueOrange,
                 ),
-            osmChild: LiveMapStyle.technicianWidget(context.colors.textBrand, _techSize),
+            osmChild: LiveMapStyle.technicianWidget(
+              context.colors.textBrand,
+              _techSize,
+            ),
             infoWindowTitle: 'providerLocation'.translate(context: context),
           ),
         ];

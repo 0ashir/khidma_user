@@ -1,3 +1,5 @@
+import 'package:e_demand/data/model/addonModel.dart';
+
 ///Models for get_all_bookings (bucketed list) and get_booking_details (single booking)
 import 'package:e_demand/data/model/cartModel.dart';
 
@@ -524,6 +526,7 @@ class BookingDetailsService {
     this.rating,
     this.review,
     this.reviewImages,
+    this.units = const [],
   });
 
   BookingDetailsService copyWith({
@@ -548,13 +551,16 @@ class BookingDetailsService {
     rating: rating ?? this.rating,
     review: review ?? this.review,
     reviewImages: reviewImages ?? this.reviewImages,
+    units: units,
   );
 
   BookingDetailsService.fromJson(final Map<String, dynamic> json) {
+    units = BookedUnit.listFrom(json['units']);
     serviceId = json['service_id']?.toString() ?? '';
     title = json['title']?.toString() ?? '';
     // Arabic (or other selected-language) name when the API sends one.
-    categoryName = (json['translated_category_name']?.toString() ?? '').isNotEmpty
+    categoryName =
+        (json['translated_category_name']?.toString() ?? '').isNotEmpty
         ? json['translated_category_name'].toString()
         : json['category_name']?.toString() ?? '';
     final String parentName =
@@ -601,6 +607,19 @@ class BookingDetailsService {
   int? rating;
   String? review;
   List<String>? reviewImages;
+
+  /// One per car, with its plate and booked add-ons. Empty for other bookings.
+  List<BookedUnit> units = const [];
+
+  double get addonsTotal {
+    double total = 0;
+    for (final BookedUnit unit in units) {
+      for (final ServiceAddon addon in unit.addons) {
+        total += addon.price;
+      }
+    }
+    return total;
+  }
 
   bool get hasReview => rating != null && rating! > 0;
 }

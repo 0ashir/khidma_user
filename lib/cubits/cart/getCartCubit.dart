@@ -110,6 +110,91 @@ class CartCubit extends Cubit<CartState> {
     } catch (_) {}
   }
 
+  /// Add-on picks not yet stored on the server, per car.
+  final Map<(String, int), Set<int>> _addonsToSave = {};
+
+  /// What the server has for each car changed since it last answered.
+  final Map<(String, int), Set<int>> _savedAddons = {};
+  Future<bool>? _addonsSaving;
+
+  bool get isSavingAddons => _addonsSaving != null;
+
+  /// Completes once every pick is stored; false when one could not be.
+  Future<bool> get addonsSaved => _addonsSaving ?? Future.value(true);
+
+  /// Shows the new picks and totals at once and stores them in the background.
+  /// Saves run one after the other, so answers cannot cross.
+  void setUnitAddons(
+    final CartDetails item,
+    final CartUnit unit,
+    final Set<int> addonIds, {
+    required final void Function(Object error) onError,
+  }) {
+    final CartState current = state;
+    if (current is! CartFetchSuccess) return;
+    final (String, int) key = (item.serviceId ?? '', unit.unitNo);
+    _savedAddons.putIfAbsent(key, () => {...unit.addonIds});
+    _addonsToSave[key] = {...addonIds};
+    _addonsSaving ??= _saveAddons(current.cartData, onError);
+    current.cartData.applyUnitAddons(item, unit, addonIds);
+    updateCartDetails(current.cartData);
+  }
+
+  Future<bool> _saveAddons(
+    final Cart shown,
+    final void Function(Object error) onError,
+  ) async {
+    Cart? answer;
+    Object? error;
+    // Let the caller show the picks first.
+    await null;
+    while (_addonsToSave.isNotEmpty) {
+      final (String, int) key = _addonsToSave.keys.first;
+      final Set<int> ids = _addonsToSave.remove(key)!;
+      try {
+        answer = await cartRepository.setCartAddons(
+          providerId: shown.providerId ?? '',
+          serviceId: key.$1,
+          unitNo: key.$2,
+          addonIds: ids,
+        );
+        _savedAddons[key] = ids;
+      } catch (e) {
+        error = e;
+        _addonsToSave.clear();
+      }
+    }
+    final Map<(String, int), Set<int>> saved = {..._savedAddons};
+    _savedAddons.clear();
+    _addonsSaving = null;
+    if (isClosed) return error == null;
+    if (error == null) {
+      if (answer != null) updateCartDetails(answer);
+      return true;
+    }
+    // Back to what the server has; then ask what is still offered.
+    final CartState current = state;
+    if (current is CartFetchSuccess) {
+      for (final CartDetails item
+          in current.cartData.cartDetails ?? const <CartDetails>[]) {
+        for (final CartUnit unit in item.units) {
+          final Set<int>? ids = saved[(item.serviceId ?? '', unit.unitNo)];
+          if (ids != null) current.cartData.applyUnitAddons(item, unit, ids);
+        }
+      }
+      updateCartDetails(current.cartData);
+    }
+    onError(error);
+    unawaited(
+      getCartDetails(
+        isReorderCart: false,
+        preferredCartId: shown.carId,
+        silent: true,
+      ),
+    );
+    return false;
+  }
+
   bool selectPrimaryCart(final String cartId) {
     final currentState = state;
     if (currentState is! CartFetchSuccess) return false;

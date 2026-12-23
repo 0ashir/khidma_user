@@ -14,6 +14,7 @@ import 'widgets/checkoutDateSelector.dart';
 import 'widgets/instantEtaCard.dart';
 import 'widgets/paymentMethodSelector.dart';
 import 'widgets/checkoutServicesCard.dart';
+import 'widgets/checkoutVehiclesCard.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({
@@ -145,9 +146,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final bool atStore =
         selectedDeliverableOption == deliverableOptions[1]["title"];
     if (!atStore && selectedAddress == null) return;
-    if (context.read<CartCubit>().state is! CartFetchSuccess) return;
+    final CartCubit cartCubit = context.read<CartCubit>();
+    if (cartCubit.state is! CartFetchSuccess) return;
+    // The server times the saved add-ons; its answer brings us back here.
+    if (cartCubit.isSavingAddons) return;
     final String key =
-        '$_cartProviderId|$atStore|${atStore ? '' : selectedAddress?.id}';
+        '$_cartProviderId|$atStore|${atStore ? '' : selectedAddress?.id}'
+        // Add-ons that take time make the job longer.
+        '|${_currentCart?.addonMinutes ?? 0}';
     if (key == _instantKey) return;
     _instantKey = key;
     WidgetsBinding.instance.addPostFrameCallback(
@@ -221,12 +227,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   ValueNotifier<String> paymentButtonName = ValueNotifier('');
 
   String? selectedPaymentMethod;
+
+  /// True once the customer tapped a choice, which is then kept.
+  bool _paymentMethodChosen = false;
   final TextEditingController _instructionController = TextEditingController();
 
-  /// One controller per car; grows with the cart quantity and keeps typed
-  /// plates when the count goes down and back up. Only the first
-  /// [_carPlateCount] are shown and submitted.
-  final List<TextEditingController> _carPlateControllers = [];
+  /// One controller per car, kept by [_carPlateKeys] so a plate stays with its
+  /// car when other cars are added or removed.
+  final Map<String, TextEditingController> _carPlateControllers = {};
 
   /// Car services (flagged per category by the admin) need the plate number.
   bool get _requiresCarPlate => _carPlateCount > 0;
@@ -236,12 +244,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ? 0
       : context.read<CartCubit>().carPlateCount(isFrom: widget.isFrom);
 
-  TextEditingController _carPlateControllerAt(final int index) {
-    while (_carPlateControllers.length <= index) {
-      _carPlateControllers.add(TextEditingController());
-    }
-    return _carPlateControllers[index];
+  /// The cart split per car, when the server sends that.
+  Cart? get _vehiclesCart {
+    if (widget.isFrom == "customJobRequest") return null;
+    final Cart? cart = _currentCart;
+    return cart != null && CheckoutVehiclesCard.hasContent(cart) ? cart : null;
   }
+
+  /// One key per plate, in the order the plates are submitted.
+  List<String> get _carPlateKeys {
+    final Cart? cart = _vehiclesCart;
+    return cart != null
+        ? CheckoutVehiclesCard.plateKeys(cart)
+        : List.generate(_carPlateCount, (final int i) => '$i');
+  }
+
+  TextEditingController _carPlateController(final String key) =>
+      _carPlateControllers.putIfAbsent(key, TextEditingController.new);
 
   String _normalizedPlate(final String plate) =>
       plate.trim().replaceAll(RegExp(r'\s+'), ' ').toUpperCase();
@@ -257,33 +276,50 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _carPlatePattern.hasMatch(plate);
 
   Widget _buildCarPlateFields() {
-    final int count = _carPlateCount;
+    final List<String> keys = _carPlateKeys;
+    // Each plate with the add-ons of its car, when the server sends them.
+    if (_vehiclesCart case final Cart cart) {
+      return CheckoutVehiclesCard(
+        cart: cart,
+        editable: widget.isFrom == "cart",
+        plateBuilder: (final String key) => _buildCarPlateField(
+          key,
+          number: keys.length > 1 ? keys.indexOf(key) + 1 : null,
+          isLast: key == keys.last,
+        ),
+      );
+    }
     return Column(
-      children: List.generate(
-        count,
-        (final int index) => _buildCarPlateField(index: index, count: count),
-      ),
+      children: [
+        for (int i = 0; i < keys.length; i++)
+          _buildCarPlateField(
+            keys[i],
+            number: keys.length > 1 ? i + 1 : null,
+            isLast: i == keys.length - 1,
+          ),
+      ],
     );
   }
 
-  Widget _buildCarPlateField({
-    required final int index,
-    required final int count,
+  Widget _buildCarPlateField(
+    final String key, {
+    final int? number,
+    final bool isLast = true,
   }) => Padding(
+    key: ValueKey('plate-$key'),
     padding: const EdgeInsets.only(top: 12),
     child: CustomTextFormField(
-      controller: _carPlateControllerAt(index),
+      controller: _carPlateController(key),
       bottomPadding: 0,
       isRequired: true,
-      labelText: count > 1
-          ? '${_checkoutText('carPlateNumber', 'Car plate number')} ${index + 1}'
-          : _checkoutText('carPlateNumber', 'Car plate number'),
+      labelText: [
+        _checkoutText('carPlateNumber', 'Car plate number'),
+        if (number != null) '$number',
+      ].join(' '),
       hintText: _checkoutText('carPlateNumberHint', 'e.g. Dubai A 12345'),
       fillColor: context.colors.backgroundPrimary,
       textCapitalization: TextCapitalization.characters,
-      textInputAction: index < count - 1
-          ? TextInputAction.next
-          : TextInputAction.done,
+      textInputAction: isLast ? TextInputAction.done : TextInputAction.next,
       maxLength: 20,
       prefix: Padding(
         padding: const EdgeInsets.all(12),
@@ -534,6 +570,197 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   //----------------------------------- Stripe Payment Gateway End ----------------------------
 
+  //----------------------------------- AFS Payment Gateway Start ----------------------------
+
+  final GlobalKey<AboveKeyboardState> _afsFormKey = GlobalKey();
+  late final AfsFormController _afsForm = AfsFormController(
+    onFocus: _showAfsForm,
+  );
+  bool _checkingCard = false;
+
+  /// Scrolls to the card form.
+  void _showAfsForm() => _afsFormKey.currentState?.show();
+
+  /// A mistyped card is caught here, before a booking is placed.
+  Future<bool> _isAfsCardValid() async {
+    if (_checkingCard) return false;
+    setState(() => _checkingCard = true);
+    final bool valid = await _afsForm.check();
+    if (!mounted) return false;
+    setState(() => _checkingCard = false);
+    if (!valid) {
+      _showAfsForm();
+      UiUtils.showMessage(
+        context,
+        afsText(context, 'checkCardDetails'),
+        ToastificationType.warning,
+      );
+    }
+    return valid;
+  }
+
+  Future<void> _payWithAfs(final String orderId, final String type) async {
+    final bool arabic = isArabicApp(context);
+    final bool inline = type == AfsMethod.card;
+    AfsFormController form = _afsForm;
+    AfsFormController? ownForm;
+    AfsResult result = AfsResult.failed;
+    String? problem;
+    isPaymentProcessing.value = true;
+    ClarityService.logAction(
+      ClarityActions.paymentGatewayRedirected,
+      _buildCartAnalyticsPayload(
+        paymentMethod: type,
+        paymentAmount: _currentCartTotalAmount(),
+      ),
+    );
+    ClarityService.setTag('payment_gateway', 'afs');
+    try {
+      final AfsCheckout checkout = await AfsRepository().createCheckout(
+        orderId: orderId,
+        formId: inline ? _afsForm.formId : null,
+      );
+      if (!mounted) return;
+      if (checkout.alreadyPaid) {
+        result = AfsResult.paid;
+      } else {
+        final bool filledIn = inline && checkout.checkoutId == _afsForm.formId;
+        if (_nativeGooglePay(type)) {
+          result = await AfsPaymentScreen.payWithGooglePay(
+            context,
+            checkout: checkout,
+            amount: _computeOnlinePaymentAmount()
+                .toStringAsFixed(2)
+                .countryPriceFormat(context),
+            payee: widget.companyName.isNotEmpty
+                ? widget.companyName
+                : widget.providerName,
+          );
+        } else {
+          if (!filledIn) {
+            // A wallet button, or a card form that expired while the customer
+            // was filling it in: pay on AFS's full page.
+            form = ownForm = AfsFormController();
+            form.openCheckout(checkout, type, arabic: arabic);
+          }
+          // A card without an OTP is paid right here, with only the button
+          // loading. The bank's page opens when it needs the customer.
+          AfsResult? paidHere;
+          if (filledIn) {
+            _showAfsForm();
+            paidHere = await form.payInPlace(checkout.transactionId);
+            if (!mounted) return;
+          }
+          result =
+              paidHere ??
+              await AfsPaymentScreen.open(
+                context,
+                controller: form,
+                transactionId: checkout.transactionId,
+                amount: _computeOnlinePaymentAmount()
+                    .toStringAsFixed(2)
+                    .countryPriceFormat(context),
+                payee: widget.companyName.isNotEmpty
+                    ? widget.companyName
+                    : widget.providerName,
+              );
+        }
+      }
+    } catch (e) {
+      // Nothing was sent to the bank yet.
+      problem = e.toString();
+    }
+    ownForm?.dispose();
+    isPaymentProcessing.value = false;
+    if (!mounted) return;
+
+    if (result == AfsResult.paid) {
+      _navigateToOrderConfirmation(isSuccess: true);
+      return;
+    }
+    // A used card form cannot pay again.
+    _afsForm.lend(false);
+    if (inline) unawaited(_afsForm.openForm(arabic: arabic));
+    if (result == AfsResult.pending) {
+      _navigateToOrderConfirmation(isSuccess: false, isPending: true);
+      return;
+    }
+    _releaseUnpaidBooking(
+      message:
+          problem ??
+          afsText(
+            context,
+            result == AfsResult.dismissed ? 'paymentLeft' : 'cardNotAccepted',
+          ),
+      type: result == AfsResult.dismissed
+          ? ToastificationType.info
+          : ToastificationType.error,
+    );
+  }
+
+  /// Same as closing the Stripe sheet: the booking of this attempt is released
+  /// (the server first checks that it really is unpaid), the cart is kept and
+  /// the next tap places a fresh booking.
+  void _releaseUnpaidBooking({
+    required final String message,
+    required final ToastificationType type,
+  }) {
+    ClarityService.logAction(
+      ClarityActions.paymentFailed,
+      _buildCartAnalyticsPayload(
+        paymentMethod: selectedPaymentMethod,
+        paymentAmount: _currentCartTotalAmount(),
+      )..['result'] = 'failure',
+    );
+    if (placedOrderId != null) {
+      context.read<AddTransactionCubit>().addTransaction(
+        status: "cancelled",
+        orderID: placedOrderId!,
+      );
+    }
+    placedOrderId = null;
+    UiUtils.showMessage(context, message, type);
+  }
+
+  /// Google Pay on Android uses Google's own button and sheet.
+  bool _nativeGooglePay(final String? type) =>
+      type == AfsMethod.googlePay && Platform.isAndroid;
+
+  /// "Pay now AED 215.00" for AFS; other methods keep "Confirm Booking".
+  String _payButtonTitle() => AfsMethod.isAfs(selectedPaymentMethod)
+      ? '${afsText(context, 'payNowButton')} ${_computeOnlinePaymentAmount().toStringAsFixed(2).countryPriceFormat(context)}'
+      : _paymentText('confirmBooking', 'Confirm Booking');
+
+  void _reloadPaymentMethods() {
+    final SystemSettingCubit settings = context.read<SystemSettingCubit>();
+    final bool customJob = widget.isFrom == "customJobRequest";
+    final CartCubit cart = context.read<CartCubit>();
+    setState(() {
+      enabledPaymentMethods = settings.getEnabledPaymentMethods(
+        isOnlinePaymentAllowed: customJob
+            ? settings.isOnlinePaymentAllowedGlobally
+            : cart.isOnlinePaymentAllowed(isFrom: widget.isFrom),
+        isPayLaterAllowed: customJob
+            ? settings.isPayLaterAllowedGlobally
+            : cart.isPayLaterAllowed(isFrom: widget.isFrom),
+      );
+      _selectDefaultPaymentMethod();
+    });
+  }
+
+  /// Easiest way to pay first: the list starts with Apple Pay / Google Pay
+  /// when the phone has it, then the card, then Pay After Service.
+  void _selectDefaultPaymentMethod() {
+    if (isPaymentProcessing.value || _checkingCard) return;
+    selectedPaymentMethod = defaultPaymentMethod(
+      enabledPaymentMethods,
+      current: selectedPaymentMethod,
+      chosen: _paymentMethodChosen,
+    );
+  }
+
+  //----------------------------------- AFS Payment Gateway End ----------------------------
+
   void _navigateToOrderConfirmation({
     required final bool isSuccess,
     final bool isPending = false,
@@ -640,6 +867,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     getPaymentGatewaySetting();
     initializeRazorpay();
     initializeCashfree();
+    AfsWallets.prepare().then((final changed) {
+      if (changed && mounted) _reloadPaymentMethods();
+    });
     if (widget.isFrom != "customJobRequest") {
       final CartCubit cartCubit = context.read<CartCubit>();
       final bool isReorderCart = widget.isFrom == "reBooking";
@@ -1776,13 +2006,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
   }
 
-  void placeOrder() {
-    final int plateCount = _carPlateCount;
+  Future<void> placeOrder() async {
+    // Never book before the last add-on tick is stored. A failed save has
+    // shown its message and put the old total back for the customer to check.
+    final CartCubit cartCubit = context.read<CartCubit>();
+    if (cartCubit.isSavingAddons) {
+      if (_checkingCard) return;
+      setState(() => _checkingCard = true);
+      final bool saved = await cartCubit.addonsSaved;
+      if (!mounted) return;
+      setState(() => _checkingCard = false);
+      if (!saved) return;
+    }
+    final List<String> carPlates = [
+      for (final String key in _carPlateKeys)
+        _normalizedPlate(_carPlateController(key).text),
+    ];
+    final int plateCount = carPlates.length;
     final bool requiresCarPlate = plateCount > 0;
-    final List<String> carPlates = List.generate(
-      plateCount,
-      (final int i) => _normalizedPlate(_carPlateControllerAt(i).text),
-    );
     if (requiresCarPlate && !carPlates.every(_isValidCarPlate)) {
       UiUtils.showMessage(
         context,
@@ -1809,6 +2050,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
       return;
     }
+    if (selectedPaymentMethod == AfsMethod.card && !await _isAfsCardValid()) {
+      return;
+    }
+    if (!mounted) return;
     ClarityService.logAction(
       ClarityActions.cartCheckoutTapped,
       _buildCartAnalyticsPayload(
@@ -1824,7 +2069,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       // this is partner id which we will get from bidder
       selectedAddressID: selectedAddress?.id,
       promoCodeId: appliedPromocode?.id ?? '',
-      paymentMethod: selectedPaymentMethod!,
+      paymentMethod: AfsMethod.apiName(selectedPaymentMethod!),
       orderNote: _instructionController.text.trim().toString(),
       dateOfService: selectedDate!,
       startingTime: selectedTime!,
@@ -1871,6 +2116,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             applyAccentColor: false,
             onChanged: (final Object? selectedValue) {
               selectedPaymentMethod = selectedValue.toString();
+              _paymentMethodChosen = true;
               paymentButtonName.value = selectedValue.toString() == "cod"
                   ? "bookService"
                   : "makePayment";
@@ -2010,8 +2256,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget buildInlinePaymentMethods() => PaymentMethodSelector(
     methods: enabledPaymentMethods,
     selectedMethod: selectedPaymentMethod,
+    cardForm: AboveKeyboard(
+      key: _afsFormKey,
+      child: AfsCardForm(controller: _afsForm),
+    ),
     onSelected: (type) {
-      setState(() => selectedPaymentMethod = type);
+      if (isPaymentProcessing.value || _checkingCard) return;
+      setState(() {
+        selectedPaymentMethod = type;
+        _paymentMethodChosen = true;
+      });
       paymentButtonName.value = type == 'cod' ? 'bookService' : 'makePayment';
     },
   );
@@ -2139,7 +2393,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 'payment_method',
                 selectedPaymentMethod ?? '',
               );
-              if (selectedPaymentMethod == 'stripe') {
+              if (AfsMethod.isAfs(selectedPaymentMethod)) {
+                _payWithAfs(placeOrderState.orderId, selectedPaymentMethod!);
+              } else if (selectedPaymentMethod == 'stripe') {
                 openStripePaymentGateway(
                   orderAmount: cartTotalAmount,
                   placedOrderId: placeOrderState.orderId,
@@ -2296,7 +2552,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             builder: (context, value, _) {
                               final Widget payButton = CustomRoundedButton(
                                 onTap: () {
-                                  if (validateCustomTimeState
+                                  if (_checkingCard ||
+                                      isPaymentProcessing.value ||
+                                      validateCustomTimeState
                                           is ValidateCustomTimeInProgress ||
                                       checkProviderAvailabilityState
                                           is CheckProviderAvailabilityFetchInProgress) {
@@ -2397,17 +2655,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 },
                                 widthPercentage: 1,
                                 backgroundColor: const Color(0xFF1438F5),
-                                buttonTitle: _paymentText(
-                                  'confirmBooking',
-                                  'Confirm Booking',
-                                ),
+                                buttonTitle: _payButtonTitle(),
                                 showBorder: false,
                                 radius: 9,
                                 height: 50,
                                 textSize: 15,
                                 fontWeight: FontWeight.w700,
                                 child:
-                                    state is PlaceOrderInProgress ||
+                                    _checkingCard ||
+                                        (isPaymentProcessing.value &&
+                                            AfsMethod.isAfs(
+                                              selectedPaymentMethod,
+                                            )) ||
+                                        state is PlaceOrderInProgress ||
                                         checkProviderAvailabilityState
                                             is CheckProviderAvailabilityFetchInProgress ||
                                         validateCustomTimeState
@@ -2429,10 +2689,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                           ),
                                           const SizedBox(width: 8),
                                           Text(
-                                            _paymentText(
-                                              'confirmBooking',
-                                              'Confirm Booking',
-                                            ),
+                                            _payButtonTitle(),
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 15,
@@ -2444,7 +2701,37 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               );
                               return Column(
                                 mainAxisSize: MainAxisSize.min,
-                                children: [payButton],
+                                children: [
+                                  if (_nativeGooglePay(selectedPaymentMethod))
+                                    GooglePayButton(
+                                      onPressed: () =>
+                                          (payButton as CustomRoundedButton)
+                                              .onTap
+                                              ?.call(),
+                                      busy:
+                                          _checkingCard ||
+                                          isPaymentProcessing.value ||
+                                          state is PlaceOrderInProgress ||
+                                          checkProviderAvailabilityState
+                                              is CheckProviderAvailabilityFetchInProgress ||
+                                          validateCustomTimeState
+                                              is ValidateCustomTimeInProgress,
+                                    )
+                                  else
+                                    payButton,
+                                  if (AfsMethod.isAfs(selectedPaymentMethod))
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Text(
+                                        afsText(context, 'paymentByAfs'),
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: context.colors.textSecondary,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               );
                             },
                           ),
@@ -2665,85 +2952,77 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ],
                   onLeadingTap: paymentProcessing ? () {} : null,
                 ),
-                body: isCustomJobRequest
-                    ? _buildMainScheduleContent(
-                        context: context,
-                        isCustomJobRequest: isCustomJobRequest,
-                      )
-                    : BlocConsumer<CartCubit, CartState>(
-                        listener: (context, cartState) {
-                          if (cartState is CartFetchSuccess) {
-                            enabledPaymentMethods = context
-                                .read<SystemSettingCubit>()
-                                .getEnabledPaymentMethods(
-                                  isOnlinePaymentAllowed: context
-                                      .read<CartCubit>()
-                                      .isOnlinePaymentAllowed(
-                                        isFrom: widget.isFrom,
-                                      ),
-                                  isPayLaterAllowed: context
-                                      .read<CartCubit>()
-                                      .isPayLaterAllowed(isFrom: widget.isFrom),
-                                );
-                            _syncSelectedDeliverableOption(
-                              atStoreAvailable: context
-                                  .read<CartCubit>()
-                                  .checkAtStoreProviderAvailable(
-                                    isFrom: widget.isFrom,
-                                  ),
-                              atDoorstepAvailable: context
-                                  .read<CartCubit>()
-                                  .checkAtDoorstepProviderAvailable(
-                                    isFrom: widget.isFrom,
-                                  ),
-                            );
-
-                            if (enabledPaymentMethods.isNotEmpty) {
-                              // Keep the customer's choice across cart refreshes
-                              // (e.g. applying a promo) while it is still offered.
-                              final bool stillOffered = enabledPaymentMethods
-                                  .any(
-                                    (final m) =>
-                                        m['paymentType'] ==
-                                        selectedPaymentMethod,
+                // Nothing may change under a payment that is on its way.
+                body: AbsorbPointer(
+                  absorbing: paymentProcessing,
+                  child: isCustomJobRequest
+                      ? _buildMainScheduleContent(
+                          context: context,
+                          isCustomJobRequest: isCustomJobRequest,
+                        )
+                      : BlocConsumer<CartCubit, CartState>(
+                          listener: (context, cartState) {
+                            if (cartState is CartFetchSuccess) {
+                              enabledPaymentMethods = context
+                                  .read<SystemSettingCubit>()
+                                  .getEnabledPaymentMethods(
+                                    isOnlinePaymentAllowed: context
+                                        .read<CartCubit>()
+                                        .isOnlinePaymentAllowed(
+                                          isFrom: widget.isFrom,
+                                        ),
+                                    isPayLaterAllowed: context
+                                        .read<CartCubit>()
+                                        .isPayLaterAllowed(
+                                          isFrom: widget.isFrom,
+                                        ),
                                   );
-                              if (!stillOffered) {
-                                selectedPaymentMethod =
-                                    enabledPaymentMethods[0]['paymentType'];
-                              }
-                            } else {
-                              selectedPaymentMethod = "cod";
+                              _syncSelectedDeliverableOption(
+                                atStoreAvailable: context
+                                    .read<CartCubit>()
+                                    .checkAtStoreProviderAvailable(
+                                      isFrom: widget.isFrom,
+                                    ),
+                                atDoorstepAvailable: context
+                                    .read<CartCubit>()
+                                    .checkAtDoorstepProviderAvailable(
+                                      isFrom: widget.isFrom,
+                                    ),
+                              );
+
+                              _selectDefaultPaymentMethod();
+                              _checkProviderAvailabilityForSelectedAddress();
+                              setState(() {});
                             }
-                            _checkProviderAvailabilityForSelectedAddress();
-                            setState(() {});
-                          }
-                        },
-                        builder: (context, cartState) {
-                          if (cartState is CartFetchInProgress) {
-                            return Center(
-                              child: CustomCircularProgressIndicator(
-                                color: context.colors.textBrand,
-                              ),
+                          },
+                          builder: (context, cartState) {
+                            if (cartState is CartFetchInProgress) {
+                              return Center(
+                                child: CustomCircularProgressIndicator(
+                                  color: context.colors.textBrand,
+                                ),
+                              );
+                            }
+                            if (cartState is CartFetchFailure) {
+                              return ErrorContainer(
+                                errorMessage: cartState.errorMessage,
+                                onTapRetry: () {
+                                  context.read<CartCubit>().getCartDetails(
+                                    isReorderCart: widget.isFrom == "reorder",
+                                    reOrderId: widget.orderID,
+                                  );
+                                },
+                              );
+                            }
+                            return _buildMainScheduleContent(
+                              context: context,
+                              isCustomJobRequest: isCustomJobRequest,
                             );
-                          }
-                          if (cartState is CartFetchFailure) {
-                            return ErrorContainer(
-                              errorMessage: cartState.errorMessage,
-                              onTapRetry: () {
-                                context.read<CartCubit>().getCartDetails(
-                                  isReorderCart: widget.isFrom == "reorder",
-                                  reOrderId: widget.orderID,
-                                );
-                              },
-                            );
-                          }
-                          return _buildMainScheduleContent(
-                            context: context,
-                            isCustomJobRequest: isCustomJobRequest,
-                          );
-                        },
-                      ),
+                          },
+                        ),
+                ),
                 bottomSheet: ColoredBox(
+                  key: _bottomBarKey,
                   color: context.colors.surfacePrimary,
                   child: Padding(
                     padding: EdgeInsets.only(
@@ -2781,8 +3060,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   List<Widget> _buildServicesFooter(final String? providerId) => [
     buildAddMoreAndInstructionPills(providerId),
     BlocBuilder<CartCubit, CartState>(
-      builder: (context, _) =>
-          _requiresCarPlate ? _buildCarPlateFields() : const CustomSizedBox(),
+      builder: (context, _) => _requiresCarPlate || _vehiclesCart != null
+          ? _buildCarPlateFields()
+          : const CustomSizedBox(),
     ),
     ValueListenableBuilder<TextEditingValue>(
       valueListenable: _instructionController,
@@ -2794,6 +3074,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
     ),
   ];
+
+  final GlobalKey _bottomBarKey = GlobalKey();
+  double? _bottomBarHeight;
+
+  /// The pay bar's height changes with the payment method, text size and
+  /// phone, so the scroll space below the page follows its real height.
+  void _measureBottomBar() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final double? height = _bottomBarKey.currentContext?.size?.height;
+      if (height == null || height == _bottomBarHeight) return;
+      setState(() => _bottomBarHeight = height);
+    });
+  }
 
   Widget _buildMainScheduleContent({
     required BuildContext context,
@@ -2847,13 +3141,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             promoState.promocodeList.isNotEmpty) ||
         appliedPromocode != null;
 
+    _measureBottomBar();
+
     return SingleChildScrollView(
       clipBehavior: Clip.none,
+      // The pay bar floats over the page, so leave its full height plus a gap.
       padding: EdgeInsetsDirectional.only(
         bottom:
-            kBottomNavigationBarHeight.rh(context) +
-            40.rh(context) +
-            MediaQuery.viewPaddingOf(context).bottom,
+            (_bottomBarHeight ??
+                110 + MediaQuery.viewPaddingOf(context).bottom) +
+            24,
       ),
       physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
@@ -3288,10 +3585,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                       );
 
+                  final bool hasAddons = (billCart?.addonsTotal ?? 0) > 0;
                   final List<Widget> rows = [
+                    if (hasAddons)
+                      for (final (String, double) line in [
+                        ('servicesTotal', billCart!.servicesTotal),
+                        ('addonsTotal', billCart.addonsTotal),
+                      ])
+                        legacyRow(
+                          addonText(context, line.$1),
+                          line.$2
+                              .toStringAsFixed(2)
+                              .countryPriceFormat(context),
+                        ),
                     if (useBreakdown)
                       TaxBreakdownRows(cart: billCart, atStore: atStoreSelected)
                     else ...[
+                      if (hasAddons) const CustomSizedBox(height: 8),
                       ChargesTile(
                         title: 'itemTotal'.translate(context: context),
                         value: getSubTotal().countryPriceFormat(context),
@@ -3489,7 +3799,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void dispose() {
     _instructionController.dispose();
-    for (final TextEditingController controller in _carPlateControllers) {
+    _afsForm.dispose();
+    for (final TextEditingController controller
+        in _carPlateControllers.values) {
       controller.dispose();
     }
     paymentButtonName.dispose();

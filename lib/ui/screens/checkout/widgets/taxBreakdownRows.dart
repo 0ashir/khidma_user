@@ -76,6 +76,10 @@ class TaxBreakdownRows extends StatelessWidget {
     );
 
     String titleOf(final String key, final TaxGroup g) {
+      // Services and add-ons have their own totals above this row.
+      if (key == 'services' && cart.addonsTotal > 0) {
+        return 'subTotal'.translate(context: context);
+      }
       if (g.title.isNotEmpty) return g.title;
       if (key == 'visiting_charges') {
         return 'visitingCharge'.translate(context: context);

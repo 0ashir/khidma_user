@@ -25,11 +25,9 @@ class BookingAddressText extends StatelessWidget {
     final int comma = text.indexOf(',');
     final String first = comma > 0 ? text.substring(0, comma) : text;
     final bool bold = RegExp(r'\d').hasMatch(first);
-    final TextStyle base = DefaultTextStyle.of(context).style.copyWith(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      color: color,
-    );
+    final TextStyle base = DefaultTextStyle.of(
+      context,
+    ).style.copyWith(fontSize: fontSize, fontWeight: fontWeight, color: color);
     return Text.rich(
       TextSpan(
         children: bold

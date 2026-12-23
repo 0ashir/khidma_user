@@ -224,7 +224,8 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
       durationType: service.durationType,
       addButtonBackgroundColor: context.colors.backgroundBrandSubtle,
       numberOfMembersRequired: service.numberOfMembersRequired,
-      averageRating: null, // Ratings stay hidden in the provider's service list.
+      averageRating:
+          null, // Ratings stay hidden in the provider's service list.
       maximumAllowedQuantity:
           int.tryParse(service.maxQuantityAllowed ?? '0') ?? 0,
       isProviderAvailableAtLocation: widget.isProviderAvailableAtLocation,

@@ -24,8 +24,10 @@ class ProviderRepository {
   }) {
     final Map<String, dynamic> parameter = <String, dynamic>{
       if (bookingMode != null) 'booking_mode': bookingMode.apiValue,
-      if (bookingMode == BookingMode.scheduled && scheduledDate != null) 'date': scheduledDate,
-      if (bookingMode == BookingMode.scheduled && scheduledTime != null) 'time': scheduledTime,
+      if (bookingMode == BookingMode.scheduled && scheduledDate != null)
+        'date': scheduledDate,
+      if (bookingMode == BookingMode.scheduled && scheduledTime != null)
+        'time': scheduledTime,
       ApiParam.latitude: HiveRepository.getLatitude,
       ApiParam.longitude: HiveRepository.getLongitude,
       if (search != null && search.isNotEmpty) ApiParam.search: search.trim(),
@@ -185,16 +187,28 @@ class ProviderRepository {
   }
 
   /// Providers taking scheduled bookings with their first free slot from
-  /// tomorrow (up to 7 days), earliest first. Shown when the Instant list is
-  /// empty ("Next available providers").
+  /// today (up to 7 days), earliest first. Shown below the Instant providers,
+  /// or on their own when nobody can come now.
   Future<List<Providers>> fetchNextAvailableProviders({
     final String? categoryId,
-    final String limit = '10',
+    final String limit = '50',
+    final int? availableToday,
+    final int? maxDuration,
+    final String? sortBy,
+    final double? ratingMin,
+    final String? providerType,
+    final double? priceMax,
   }) async {
     final Map<String, dynamic> parameter = providerListParameter(
       categoryId: categoryId,
       offset: '0',
       limit: limit,
+      availableToday: availableToday,
+      maxDuration: maxDuration,
+      sortBy: sortBy,
+      ratingMin: ratingMin,
+      providerType: providerType,
+      priceMax: priceMax,
     )..['booking_mode'] = 'next_available';
     final Map<String, dynamic> response = Map<String, dynamic>.from(
       await ApiClient.post(
@@ -204,7 +218,9 @@ class ProviderRepository {
       ),
     );
     if (response['error'] == true || response['data'] is! List) return [];
-    return (response['data'] as List).map((e) => Providers.fromJson(e)).toList();
+    return (response['data'] as List)
+        .map((e) => Providers.fromJson(e))
+        .toList();
   }
 
   /// This method is used to fetch a single provider's full details

@@ -167,5 +167,22 @@
   "under1Hour": "أقل من ساعة",
   "viewAll": "عرض الكل",
   "viewAllReviews": "عرض كل التقييمات",
-  "wednesday": "الأربعاء"
+  "wednesday": "الأربعاء",
+  "providersNearYou": "مقدمو الخدمة بالقرب منك",
+  "availableBadge": "متاح",
+  "busyBadge": "مشغول",
+  "opensAtLbl": "يفتح الساعة",
+  "opensLbl": "يفتح",
+  "newProviderLbl": "جديد",
+  "scheduleNowLbl": "احجز موعدًا",
+  "priceFromLbl": "من",
+  "serviceCountOne": "خدمة",
+  "serviceCountMany": "خدمات",
+  "nextAvailableLbl": "أقرب موعد متاح",
+  "tomorrowLbl": "غدا",
+  "availableAt": "متاح",
+  "arrivesIn": "يصل خلال",
+  "readyIn": "جاهز خلال",
+  "visitShop": "زيارة المحل",
+  "minLbl": "دقيقة"
 }

@@ -99,7 +99,7 @@ class BookingStatusChip extends StatelessWidget {
     final String status,
     final String label,
   ) {
-    if (Localizations.localeOf(context).languageCode != 'ar') return label;
+    if (!isArabicApp(context)) return label;
     if (RegExp('[؀-ۿ]').hasMatch(label)) return label;
     return arabicStatusNames[status.toLowerCase()] ?? label;
   }

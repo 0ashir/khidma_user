@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class CategoryDetailsAppBar {
   const CategoryDetailsAppBar._();
 
-  static const double filterRowHeight = 68;
+  static const double filterRowHeight = 48;
 
   static PreferredSizeWidget build({
     required final BuildContext context,
@@ -143,9 +143,16 @@ class CategoryQuickFilterChip extends StatelessWidget {
 }
 
 class CategoryQuickFilterRow extends StatelessWidget {
-  const CategoryQuickFilterRow({required this.chips, super.key});
+  const CategoryQuickFilterRow({
+    required this.chips,
+    this.topPadding = 16,
+    this.bottomPadding = 16,
+    super.key,
+  });
 
   final List<CategoryQuickFilterChip> chips;
+  final double topPadding;
+  final double bottomPadding;
 
   @override
   Widget build(final BuildContext context) {
@@ -161,7 +168,7 @@ class CategoryQuickFilterRow extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: EdgeInsets.only(top: topPadding, bottom: bottomPadding),
       // The side gutter lives inside the scroller so chips slide under the
       // screen edges instead of being clipped 16px in from both sides.
       child: SingleChildScrollView(
@@ -208,7 +215,7 @@ class CategorySubCategoryRow extends StatelessWidget {
   Widget build(final BuildContext context) {
     if (subCategories.isEmpty) return const CustomSizedBox();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 8),
       // Full width so a short row starts at the left instead of being
       // centred by a parent Column.
       child: SizedBox(
@@ -261,6 +268,11 @@ class CategorySubCategoryRow extends StatelessWidget {
           color: selected
               ? context.colors.backgroundBrandSubtle
               : context.colors.backgroundPrimary,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        // Drawn over the image: a border in `decoration` insets the image,
+        // so its corners no longer line up with the card's.
+        foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected

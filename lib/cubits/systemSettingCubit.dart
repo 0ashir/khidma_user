@@ -352,10 +352,45 @@ class SystemSettingCubit extends Cubit<SystemSettingState> {
       ];
 
       paymentMethods.removeWhere((element) => !element["isEnabled"]);
+
+      // AFS replaces the other gateways here. They can stay switched on for
+      // app versions that do not know AFS.
+      final List<String> afs = afsMethodsForPhone(
+        paymentGatewaySetting?.afsMethods ?? const [],
+        applePayReady: AfsWallets.applePayReady,
+        googlePayReady: AfsWallets.googlePayReady(
+          testMode: paymentGatewaySetting?.afsTestMode ?? false,
+        ),
+      );
+      if ((isOnlinePaymentAllowed ?? false) && afs.isNotEmpty) {
+        return [
+          for (final String type in afs)
+            {
+              "title": type,
+              "description": '',
+              "optionDescription": '',
+              "image": AppAssets.card,
+              "isEnabled": true,
+              "paymentType": type,
+            },
+          ...paymentMethods.where((final m) => m["paymentType"] == 'cod'),
+        ];
+      }
       return paymentMethods;
     }
     return [];
   }
+
+  static List<String> afsMethodsForPhone(
+    final List<String> enabled, {
+    required final bool applePayReady,
+    required final bool googlePayReady,
+  }) => [
+    for (final String type in enabled)
+      if ((type != AfsMethod.applePay || applePayReady) &&
+          (type != AfsMethod.googlePay || googlePayReady))
+        type,
+  ];
 
   String getSingleEnabledPaymentMethod() {
     String selectedPaymentMethod = '';

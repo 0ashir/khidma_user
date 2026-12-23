@@ -1000,5 +1000,15 @@
   "shareMyLocationWithTechnician": "Share my live location with the technician",
   "miles": "miles",
   "nextAvailableProviders": "Next Available Providers",
-  "scheduleABooking": "Schedule a Booking"
+  "scheduleABooking": "Schedule a Booking",
+  "providersNearYou": "Providers Near You",
+  "availableBadge": "Available",
+  "busyBadge": "Busy",
+  "opensAtLbl": "Opens at",
+  "opensLbl": "Opens",
+  "newProviderLbl": "New",
+  "scheduleNowLbl": "Schedule Now",
+  "priceFromLbl": "From",
+  "serviceCountOne": "service",
+  "serviceCountMany": "services"
 }

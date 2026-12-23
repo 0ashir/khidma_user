@@ -161,6 +161,8 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
     final bool isTopRated = filter?.sortBy == ServiceSortBy.topRated;
 
     return CategoryQuickFilterRow(
+      topPadding: 2,
+      bottomPadding: 10,
       chips: [
         CategoryQuickFilterChip(
           icon: AppAssets.sortFilter,

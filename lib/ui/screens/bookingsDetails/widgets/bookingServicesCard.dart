@@ -261,6 +261,84 @@ class _BookingServicesCardState extends State<BookingServicesCard> {
     ],
   );
 
+  /// The cars of a service: plate and booked add-ons of each.
+  Widget _buildUnits(final BookingDetailsService service) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final BookedUnit unit in service.units)
+        if (unit.plate.isNotEmpty || unit.addons.isNotEmpty)
+          CustomContainer(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.all(10),
+            color: context.colors.backgroundSecondary,
+            borderRadius: 8,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (unit.plate.isNotEmpty)
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.directions_car_outlined,
+                        size: 18,
+                        color: context.colors.iconBrand,
+                      ),
+                      const CustomSizedBox(width: 8),
+                      Expanded(
+                        child: CustomText(
+                          unit.plate,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: context.colors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  )
+                else if (service.units.length > 1)
+                  CustomText(
+                    '${service.title ?? ''} ${unit.unitNo}',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: context.colors.textPrimary,
+                  ),
+                if (unit.addons.isNotEmpty) ...[
+                  if (unit.plate.isNotEmpty || service.units.length > 1)
+                    const CustomSizedBox(height: 8),
+                  CustomText(
+                    '${addonText(context, 'addons')} (${unit.addons.length})',
+                    fontSize: 12,
+                    color: context.colors.textSecondary,
+                  ),
+                  for (final ServiceAddon addon in unit.addons)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: CustomText(
+                              addon.name,
+                              fontSize: 12,
+                              maxLines: 2,
+                              color: context.colors.textPrimary,
+                            ),
+                          ),
+                          const CustomSizedBox(width: 8),
+                          CustomText(
+                            '+ ${addon.price.toString().priceFormat(context, currencySymbol: widget.bookingDetails.currencySymbol, decimalPlaces: widget.bookingDetails.currencyDecimalPlaces)}',
+                            fontSize: 12,
+                            color: context.colors.textPrimary,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+    ],
+  );
+
   Widget _buildDivider() =>
       CustomContainer(height: 1, color: context.colors.borderDefault);
 
@@ -288,6 +366,7 @@ class _BookingServicesCardState extends State<BookingServicesCard> {
           const CustomSizedBox(height: 12),
           for (int i = 0; i < _services.length; i++) ...[
             _buildServiceRow(context, _services[i]),
+            if (_services[i].units.isNotEmpty) _buildUnits(_services[i]),
             if (i != _services.length - 1) ...[
               const CustomSizedBox(height: 12),
               _buildDivider(),

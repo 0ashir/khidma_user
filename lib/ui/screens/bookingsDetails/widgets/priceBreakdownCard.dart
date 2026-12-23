@@ -30,6 +30,7 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
   String _paymentIcon(final String method) {
     switch (method.toLowerCase()) {
       case 'stripe':
+      case 'afs':
         return AppAssets.card;
       case 'razorpay':
         return AppAssets.razorpay;
@@ -183,7 +184,29 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
     final rows = <Widget>[];
     final shown = <String>{};
 
+    final double addonsTotal = (booking.services ?? const []).fold(
+      0,
+      (final double sum, final s) => sum + s.addonsTotal,
+    );
+    if (addonsTotal > 0 && groups['services'] != null) {
+      rows.addAll([
+        _buildLineItem(
+          context,
+          label: addonText(context, 'servicesTotal'),
+          amount: _money(groups['services']!.totalWithTax - addonsTotal),
+        ),
+        _buildLineItem(
+          context,
+          label: addonText(context, 'addonsTotal'),
+          amount: _money(addonsTotal),
+        ),
+      ]);
+    }
+
     String titleOf(final String key, final TaxGroup group) {
+      if (key == 'services' && addonsTotal > 0) {
+        return 'subTotal'.translate(context: context);
+      }
       if (group.title.isNotEmpty) return group.title;
       if (key == 'visiting_charges') {
         return 'visitingCharge'.translate(context: context);

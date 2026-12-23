@@ -26,6 +26,7 @@ class ApiUrl {
 
   // static String updateFCM = "${baseUrl}update_fcm";
   static String manageCart = "${baseUrl}manage_cart";
+  static String manageCartAddons = "${baseUrl}manage_cart_addons";
   static String manageNotification = "${baseUrl}manage_notification";
   static String manageUser = "${baseUrl}manage_user";
   static String getUserDetails = "${baseUrl}get_user_info";
@@ -109,6 +110,12 @@ class ApiUrl {
   static String createStripePaymentIntent =
       "${baseUrl}create_stripe_payment_intent";
   static String getStripePaymentStatus = "${baseUrl}get_stripe_payment_status";
+
+  //AFS payment
+  static String afsOpenForm = "${baseUrl}afs_open_form";
+  static String afsCreateCheckout = "${baseUrl}afs_create_checkout";
+  static String afsPaymentStatus = "${baseUrl}afs_payment_status";
+  static String afsGooglePay = "${baseUrl}afs_google_pay";
 
   //cashfree payment
   static String createCashfreeOrder = "${baseUrl}cashfree_create_order";

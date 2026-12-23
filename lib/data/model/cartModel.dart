@@ -1,3 +1,4 @@
+import 'package:e_demand/data/model/addonModel.dart';
 import 'package:e_demand/data/model/serviceModel.dart';
 
 class Cart {
@@ -23,6 +24,10 @@ class Cart {
 
   /// Plate fields to show: one per car (summed quantity of car services).
   int carPlateCount = 0;
+
+  /// Parts of `sub_total` (tax included): the services and their add-ons.
+  double servicesTotal = 0;
+  double addonsTotal = 0;
   String? visitingCharges;
   String? advanceBookingDays;
   String? companyName;
@@ -109,6 +114,8 @@ class Cart {
       );
     }
     promoTaxReduction = _toDouble(json['promo_tax_reduction']);
+    servicesTotal = _toDouble(json['services_total']);
+    addonsTotal = _toDouble(json['addons_total']);
     taxTotal = _toDouble(json['tax_total']);
     carId = json["cart_id"]?.toString() ?? '';
     providerId = json['provider_id']?.toString() ?? '';
@@ -165,6 +172,83 @@ extension CartPayable on Cart {
   /// True when the backend priced a promo into this cart (`promo` + discounted
   /// `final_total`), so the client must not subtract the discount again.
   bool get hasBackendPromo => promoDiscount != null;
+
+  /// Minutes the picked add-ons add to the booking.
+  int get addonMinutes => (cartDetails ?? const <CartDetails>[]).fold(
+    0,
+    (final int sum, final CartDetails item) =>
+        sum +
+        item.units.fold(
+          0,
+          (final int s, final CartUnit unit) =>
+              s +
+              item
+                  .addonsOf(unit)
+                  .fold(
+                    0,
+                    (final int m, final ServiceAddon a) => m + a.extraMinutes,
+                  ),
+        ),
+  );
+
+  /// Ticks [addonIds] for [unit] of [item] and moves the totals by the price
+  /// difference, so the bill follows at once. The server's answer replaces
+  /// these figures (a promo or the tax split may differ by then).
+  void applyUnitAddons(
+    final CartDetails item,
+    final CartUnit unit,
+    final Set<int> addonIds,
+  ) {
+    double priceOf() => item
+        .addonsOf(unit)
+        .fold(0, (final double sum, final ServiceAddon a) => sum + a.price);
+    final double before = priceOf();
+    unit.addonIds
+      ..clear()
+      ..addAll(addonIds);
+    final double delta = priceOf() - before;
+    if (delta == 0) return;
+
+    String moved(final String? value, final double by) =>
+        ((double.tryParse(value ?? '') ?? 0) + by).toStringAsFixed(2);
+    final double oldSubTotal = double.tryParse(subTotal ?? '') ?? 0;
+    final double ratio = oldSubTotal > 0
+        ? (oldSubTotal + delta) / oldSubTotal
+        : 1;
+    final double withoutTax = double.tryParse(subTotalWithoutTax ?? '') ?? 0;
+    final double subTotalTax = oldSubTotal - withoutTax;
+
+    // Percentage fees grow with the price before tax, rounded like the server.
+    double feeDelta = 0;
+    for (final Fees fee in fees ?? const <Fees>[]) {
+      if (fee.valueType != 'percentage') continue;
+      final String shown = fee.amount ?? '0';
+      final double oldFee = double.tryParse(shown) ?? 0;
+      final double percent = double.tryParse(fee.value ?? '') ?? 0;
+      fee.amount = (withoutTax * ratio * percent / 100).toStringAsFixed(
+        shown.contains('.') ? 2 : 0,
+      );
+      final double newFee = double.parse(fee.amount!);
+      feeDelta += newFee - oldFee;
+      final TaxGroup? group = taxBreakdown?.groups['fee_${fee.id}'];
+      if (group != null && oldFee > 0) {
+        taxBreakdown!.groups['fee_${fee.id}'] = group.scaled(newFee / oldFee);
+      }
+    }
+
+    addonsTotal += delta;
+    subTotal = moved(subTotal, delta);
+    overallAmount = moved(overallAmount, delta + feeDelta);
+    if ((finalTotal ?? '').isNotEmpty) {
+      finalTotal = moved(finalTotal, delta + feeDelta);
+    }
+    subTotalWithoutTax = (withoutTax * ratio).toStringAsFixed(2);
+    taxValue = moved(taxValue, subTotalTax * (ratio - 1));
+    final TaxGroup? services = taxBreakdown?.groups['services'];
+    if (services != null) {
+      taxBreakdown!.groups['services'] = services.scaled(ratio);
+    }
+  }
 
   /// Amount to pay. `overall_amount` already includes service, visiting and fee
   /// tax but not the promo; `final_total` is after the promo. At-store
@@ -246,6 +330,33 @@ class TaxGroup {
           if (c is Map) TaxComponent.fromJson(Map<String, dynamic>.from(c)),
       ];
 
+  TaxGroup._({
+    required this.title,
+    required this.baseAmount,
+    required this.totalTax,
+    required this.totalWithTax,
+    required this.taxType,
+    required this.feePriceWithoutTax,
+    required this.components,
+  });
+
+  TaxGroup scaled(final double ratio) => TaxGroup._(
+    title: title,
+    baseAmount: baseAmount * ratio,
+    totalTax: totalTax * ratio,
+    totalWithTax: totalWithTax * ratio,
+    taxType: taxType,
+    feePriceWithoutTax: feePriceWithoutTax,
+    components: [
+      for (final TaxComponent c in components)
+        TaxComponent(
+          name: c.name,
+          percentage: c.percentage,
+          amount: c.amount * ratio,
+        ),
+    ],
+  );
+
   /// Translated by the backend.
   final String title;
   final double baseAmount;
@@ -261,6 +372,12 @@ class TaxGroup {
 }
 
 class TaxComponent {
+  TaxComponent({
+    required this.name,
+    required this.percentage,
+    required this.amount,
+  });
+
   TaxComponent.fromJson(final Map<String, dynamic> json)
     : name = json['name']?.toString() ?? '',
       percentage = _toDouble(json['percentage']),
@@ -290,12 +407,29 @@ class CartDetails {
   String? qty;
   Services? serviceDetails;
 
+  /// Add-ons the provider offers with this service; empty when there are none.
+  List<ServiceAddon> availableAddons = const [];
+
+  /// One per quantity. Empty when the server does not support add-ons.
+  List<CartUnit> units = const [];
+  bool requiresCarPlate = false;
+
+  List<ServiceAddon> addonsOf(final CartUnit unit) =>
+      availableAddons.where((final a) => unit.addonIds.contains(a.id)).toList();
+
   CartDetails({this.id, this.serviceId, this.qty, this.serviceDetails});
 
   CartDetails.fromJson(final Map<String, dynamic> json) {
     id = json['id']?.toString() ?? '';
     serviceId = json['service_id']?.toString() ?? '';
     qty = json['qty']?.toString() ?? '';
+    availableAddons = ServiceAddon.listFrom(json['available_addons']);
+    units = [
+      for (final dynamic u
+          in json['units'] is List ? json['units'] as List : const [])
+        if (u is Map) CartUnit.fromJson(Map<String, dynamic>.from(u)),
+    ];
+    requiresCarPlate = json['requires_car_plate'] == true;
     serviceDetails = Services.fromJson({
       'id': json['service_id'],
       'title': json['service_title'],
