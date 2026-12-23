@@ -100,15 +100,15 @@ class CategoryProviderCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(UiUtils.borderRadiusOf12),
         onTap: () => _open(context),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
-            spacing: 10,
+            spacing: 14,
             children: [
               _logo(context),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 5,
+                  spacing: 9,
                   children: [
                     Row(
                       spacing: 6,
@@ -119,7 +119,7 @@ class CategoryProviderCard extends StatelessWidget {
                             maxLines: 2,
                             height: 1.2,
                             fontWeight: FontWeight.w600,
-                            fontSize: _isNarrow(context) ? 14 : 15,
+                            fontSize: _isNarrow(context) ? 15 : 16,
                             color: context.colors.textPrimary,
                           ),
                         ),
@@ -143,7 +143,7 @@ class CategoryProviderCard extends StatelessWidget {
 
   /// Logo with the verified tick on its corner, leaving the name full width.
   Widget _logo(final BuildContext context) {
-    final double size = _isNarrow(context) ? 40 : 52;
+    final double size = _isNarrow(context) ? 48 : 58;
     return Stack(
       children: [
         Container(
@@ -235,15 +235,15 @@ class CategoryProviderCard extends StatelessWidget {
     Widget text(final String value, {final bool strong = false}) => CustomText(
       value,
       maxLines: 1,
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
       color: strong ? context.colors.textPrimary : context.colors.textSecondary,
     );
     Widget icon(final String asset, final Color color) => CustomSvgPicture(
       avoideResponsive: true,
       svgImage: asset,
-      height: 16,
-      width: 16,
+      height: 17,
+      width: 17,
       color: color,
     );
     final Widget divider = Container(
@@ -257,7 +257,7 @@ class CategoryProviderCard extends StatelessWidget {
       alignment: AlignmentDirectional.centerStart,
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 6,
+        spacing: 8,
         children: [
           icon(AppAssets.icStar, context.colors.iconWarning),
           if (rating > 0) ...[
@@ -285,7 +285,7 @@ class CategoryProviderCard extends StatelessWidget {
     final Color color = _statusColor(context);
     return CustomContainer(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       color: _statusBackground(context),
       borderRadius: 6,
       child: Row(
@@ -332,7 +332,7 @@ class CategoryProviderCard extends StatelessWidget {
               CustomText(
                 (provider.startingPrice ?? '0').countryPriceFormat(context),
                 maxLines: 1,
-                fontSize: 17,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: context.colors.textBrand,
               ),
@@ -351,7 +351,7 @@ class CategoryProviderCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(UiUtils.borderRadiusOf8),
       onTap: () => _open(context),
       child: Container(
-        height: 32,
+        height: 36,
         constraints: const BoxConstraints(minWidth: 128),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(

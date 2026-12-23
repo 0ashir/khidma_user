@@ -116,6 +116,7 @@ class ApiUrl {
   static String afsCreateCheckout = "${baseUrl}afs_create_checkout";
   static String afsPaymentStatus = "${baseUrl}afs_payment_status";
   static String afsGooglePay = "${baseUrl}afs_google_pay";
+  static String afsApplePay = "${baseUrl}afs_apple_pay";
 
   //cashfree payment
   static String createCashfreeOrder = "${baseUrl}cashfree_create_order";

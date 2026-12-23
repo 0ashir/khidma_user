@@ -542,6 +542,20 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                               ),
                               children: [
                                 Padding(
+                                  padding: const EdgeInsetsDirectional.fromSTEB(
+                                    16,
+                                    4,
+                                    16,
+                                    8,
+                                  ),
+                                  child: CustomText(
+                                    _tr('chooseAProvider', 'Choose a Provider'),
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: context.colors.textPrimary,
+                                  ),
+                                ),
+                                Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 16,
                                   ),

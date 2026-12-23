@@ -116,6 +116,7 @@ class AfsCheckout {
     this.currency = '',
     this.testMode = true,
     this.googlePayIds = const {},
+    this.applePayMerchantId = '',
   });
 
   AfsCheckout.fromJson(final Map<String, dynamic> json)
@@ -132,7 +133,10 @@ class AfsCheckout {
                 (final k, final v) => MapEntry(k.toString(), v.toString()),
               ),
             )
-          : const {};
+          : const {},
+      applePayMerchantId = json['apple_pay'] is Map
+          ? (json['apple_pay'] as Map)['merchantId']?.toString() ?? ''
+          : '';
 
   final String checkoutId;
   final String paymentUrl;
@@ -144,6 +148,50 @@ class AfsCheckout {
 
   /// gatewayMerchantId (AFS entity) and merchantId (Google); both public.
   final Map<String, String> googlePayIds;
+
+  /// Set when the server lets the iPhone use Apple's own sheet; empty keeps
+  /// Apple Pay on AFS's page.
+  final String applePayMerchantId;
+}
+
+/// Apple Pay with Apple's own sheet (iPhone, AppDelegate.swift). Only used
+/// when the checkout carries [AfsCheckout.applePayMerchantId].
+class AfsApplePay {
+  static const MethodChannel _channel = MethodChannel('khidma/apple_pay');
+
+  static bool usable(final AfsCheckout checkout) =>
+      Platform.isIOS && checkout.applePayMerchantId.isNotEmpty;
+
+  /// Opens Apple's sheet. Returns the token, or null when the customer closed
+  /// it. The sheet stays open until [finish].
+  static Future<String?> openSheet(
+    final AfsCheckout checkout, {
+    final String label = '',
+  }) async {
+    try {
+      final String? token = await _channel.invokeMethod<String>('pay', {
+        'merchantId': checkout.applePayMerchantId,
+        'amount': checkout.amount,
+        'currency': checkout.currency,
+        'country': 'AE',
+        'label': label.isNotEmpty ? label : 'Khidma Plus',
+      });
+      if (token == null || token.isEmpty) {
+        throw ApiException('Apple Pay failed');
+      }
+      return token;
+    } on PlatformException catch (e) {
+      if (e.code == 'cancelled') return null;
+      throw ApiException(e.message ?? 'Apple Pay failed');
+    }
+  }
+
+  /// Closes Apple's sheet with a tick or a cross.
+  static Future<void> finish({required final bool success}) async {
+    try {
+      await _channel.invokeMethod<void>('finish', {'success': success});
+    } catch (_) {}
+  }
 }
 
 /// What the server answered for a Google Pay token.
@@ -273,11 +321,23 @@ class AfsRepository {
   Future<AfsGooglePayAnswer> payWithGooglePay({
     required final String transactionId,
     required final String token,
-  }) async {
+  }) => _payWithWallet(ApiUrl.afsGooglePay, transactionId, token);
+
+  /// Sends Apple's token to our server, which pays it at AFS.
+  Future<AfsGooglePayAnswer> payWithApplePay({
+    required final String transactionId,
+    required final String token,
+  }) => _payWithWallet(ApiUrl.afsApplePay, transactionId, token);
+
+  Future<AfsGooglePayAnswer> _payWithWallet(
+    final String url,
+    final String transactionId,
+    final String token,
+  ) async {
     final Map response;
     try {
       response = await ApiClient.post(
-        url: ApiUrl.afsGooglePay,
+        url: url,
         parameter: {
           ApiParam.transactionId: transactionId,
           'payment_token': token,

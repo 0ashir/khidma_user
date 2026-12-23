@@ -60,6 +60,55 @@ class AfsPaymentScreen extends StatefulWidget {
       transactionId: checkout.transactionId,
       token: token,
     );
+    if (!context.mounted) return answer.result ?? AfsResult.pending;
+    return _afterWallet(
+      context,
+      checkout,
+      answer,
+      amount: amount,
+      payee: payee,
+    );
+  }
+
+  /// Apple Pay with Apple's own sheet, no page in between. Only when
+  /// [AfsApplePay.usable]; the sheet shows the server's answer before closing.
+  static Future<AfsResult> payWithApplePay(
+    final BuildContext context, {
+    required final AfsCheckout checkout,
+    final String amount = '',
+    final String payee = '',
+  }) async {
+    final String? token = await AfsApplePay.openSheet(checkout, label: payee);
+    if (token == null) return AfsResult.dismissed;
+    final AfsGooglePayAnswer answer;
+    try {
+      answer = await AfsRepository().payWithApplePay(
+        transactionId: checkout.transactionId,
+        token: token,
+      );
+    } catch (_) {
+      await AfsApplePay.finish(success: false);
+      rethrow;
+    }
+    await AfsApplePay.finish(success: answer.result != AfsResult.failed);
+    if (!context.mounted) return answer.result ?? AfsResult.pending;
+    return _afterWallet(
+      context,
+      checkout,
+      answer,
+      amount: amount,
+      payee: payee,
+    );
+  }
+
+  /// The wallet's answer, or the bank's page when the bank wants the customer.
+  static Future<AfsResult> _afterWallet(
+    final BuildContext context,
+    final AfsCheckout checkout,
+    final AfsGooglePayAnswer answer, {
+    final String amount = '',
+    final String payee = '',
+  }) async {
     if (answer.result != null) return answer.result!;
     if (!context.mounted) return AfsResult.pending;
     final AfsFormController form = AfsFormController()

@@ -144,6 +144,13 @@ class PaymentGatewayManager {
       if (!context.mounted) return;
       AfsResult result = AfsResult.paid;
       if (!checkout.alreadyPaid &&
+          type == AfsMethod.applePay &&
+          AfsApplePay.usable(checkout)) {
+        result = await AfsPaymentScreen.payWithApplePay(
+          context,
+          checkout: checkout,
+        );
+      } else if (!checkout.alreadyPaid &&
           type == AfsMethod.googlePay &&
           Platform.isAndroid) {
         result = await AfsPaymentScreen.payWithGooglePay(

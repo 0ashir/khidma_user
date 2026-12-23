@@ -625,7 +625,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         result = AfsResult.paid;
       } else {
         final bool filledIn = inline && checkout.checkoutId == _afsForm.formId;
-        if (_nativeGooglePay(type)) {
+        if (type == AfsMethod.applePay && AfsApplePay.usable(checkout)) {
+          result = await AfsPaymentScreen.payWithApplePay(
+            context,
+            checkout: checkout,
+            amount: _computeOnlinePaymentAmount()
+                .toStringAsFixed(2)
+                .countryPriceFormat(context),
+            payee: widget.companyName.isNotEmpty
+                ? widget.companyName
+                : widget.providerName,
+          );
+        } else if (_nativeGooglePay(type)) {
           result = await AfsPaymentScreen.payWithGooglePay(
             context,
             checkout: checkout,
