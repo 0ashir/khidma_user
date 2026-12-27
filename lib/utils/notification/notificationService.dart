@@ -1,3 +1,4 @@
+import 'package:e_demand/ui/screens/quickService/quickServiceStatusScreen.dart';
 import 'package:e_demand/app/generalImports.dart';
 import 'dart:developer' as developer;
 
@@ -297,6 +298,13 @@ class NotificationService {
         providerRoute,
         arguments: {'providerId': data["provider_id"]},
       );
+    } else if (data["type"] == "quick_service_update") {
+      final String requestId = data['request_id']?.toString() ?? '';
+      if (requestId.isEmpty) return;
+      QuickServiceEvents.notify();
+      await UiUtils.rootNavigatorKey.currentState?.push(
+        QuickServiceStatusScreen.route(requestId),
+      );
     } else if (data["type"] == "order") {
       // Pass bookingId directly to let the screen handle loading with shimmer
       try {
@@ -527,6 +535,11 @@ class NotificationService {
             // Show / hide the "on the way" bar.
             unawaited(ActiveTripController.instance.refresh());
             // Continue to show notification
+          }
+
+          // Quick Service: an open status screen refreshes at once.
+          if (message.data["type"] == "quick_service_update") {
+            QuickServiceEvents.notify();
           }
 
           if (message.data["type"] == "chat" ||

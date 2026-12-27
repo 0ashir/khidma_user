@@ -33,6 +33,13 @@ class ApiUrl {
   static String removeFromCart = "${baseUrl}remove_from_cart";
   static String getAvailableSlots = "${baseUrl}get_available_slots";
   static String placeOrder = "${baseUrl}place_order";
+  // Ladies Cleaning – Quick Service
+  static String quickServiceConfig = "${baseUrl}quick_service_config";
+  static String quickServiceSlots = "${baseUrl}quick_service_slots";
+  static String quickServiceQuote = "${baseUrl}quick_service_quote";
+  static String quickServiceRequest = "${baseUrl}quick_service_request";
+  static String quickServiceStatus = "${baseUrl}quick_service_status";
+  static String quickServiceCancel = "${baseUrl}quick_service_cancel";
   static String getAllPromocodes = "${baseUrl}get_all_promocodes";
   static String validatePromocode = "${baseUrl}validate_promo_code";
   static String getSystemSettings = "${baseUrl}get_settings";

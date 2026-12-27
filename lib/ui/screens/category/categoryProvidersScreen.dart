@@ -1,6 +1,7 @@
 import 'package:e_demand/app/generalImports.dart';
 import 'package:e_demand/ui/screens/category/widgets/bookingModeToggle.dart';
 import 'package:e_demand/ui/screens/category/widgets/categoryProviderCard.dart';
+import 'package:e_demand/ui/screens/quickService/quickServiceEntryCard.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -457,6 +458,8 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
             color: context.colors.backgroundSecondary,
             child: Column(
               children: [
+                // Ladies Cleaning only: shows nothing for other categories.
+                QuickServiceEntryCard(categoryId: widget.categoryId),
                 BookingModeToggle(onChanged: _fetch),
                 Padding(
                   padding: const EdgeInsets.only(top: 8),

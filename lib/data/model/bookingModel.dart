@@ -1,4 +1,5 @@
 import 'package:e_demand/data/model/addonModel.dart';
+import 'package:e_demand/data/model/quickService/quickServiceModels.dart';
 
 ///Models for get_all_bookings (bucketed list) and get_booking_details (single booking)
 import 'package:e_demand/data/model/cartModel.dart';
@@ -115,6 +116,7 @@ class BookingListItem {
         json['is_reorder_allowed'] == true ||
         json['is_reorder_allowed']?.toString() == '1';
     isCustomJobRequest = json['custom_job_request'] != null;
+    quickService = QuickServiceBookingInfo.tryParse(json['quick_service']);
   }
 
   Map<String, dynamic> toJson() {
@@ -146,6 +148,9 @@ class BookingListItem {
   BookingListProvider? provider;
   String? averageRating;
   bool? isReorderAllowed;
+
+  /// Set for a Ladies Cleaning – Quick Service booking.
+  QuickServiceBookingInfo? quickService;
   bool isCustomJobRequest = false;
 }
 
@@ -238,6 +243,7 @@ class BookingDetailModel {
 
   BookingDetailModel.fromJson(final Map<String, dynamic> json) {
     id = json['id']?.toString() ?? '';
+    quickService = QuickServiceBookingInfo.tryParse(json['quick_service']);
     status = json['status']?.toString() ?? '';
     date = json['date']?.toString() ?? '';
     startTime = json['start_time']?.toString() ?? '';
@@ -453,6 +459,9 @@ class BookingDetailModel {
   String? otp;
   MultipleDaysBookingRange? multipleDaysBooking;
   bool? isReorderAllowed;
+
+  /// Set for a Ladies Cleaning – Quick Service booking.
+  QuickServiceBookingInfo? quickService;
   bool? isPayLaterAllowed;
   bool? isCancelable;
   String? remarks;

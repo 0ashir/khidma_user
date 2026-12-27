@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:vibration/vibration.dart';
 import 'package:e_demand/utils/custom_timeago.dart';
+import 'package:e_demand/ui/screens/quickService/quickServiceFormScreen.dart';
 
 class UiUtils {
   static bool authenticationError = false;
@@ -346,11 +347,16 @@ class UiUtils {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  static void navigateToCategoryDetails(
+  static Future<void> navigateToCategoryDetails(
     final BuildContext context, {
     required final String? categoryId,
     required final String? categoryName,
-  }) {
+  }) async {
+    // Ladies Cleaning – Quick Service: straight to its booking form.
+    if (await QuickServiceFormScreen.openIfQuickCategory(context, categoryId)) {
+      return;
+    }
+    if (!context.mounted) return;
     if (context.read<SystemSettingCubit>().isCategoryDetailsViewTypeServices) {
       Navigator.pushNamed(
         context,

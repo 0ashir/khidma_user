@@ -1,3 +1,4 @@
+import 'package:e_demand/ui/screens/quickService/quickServiceWidgets.dart';
 import 'package:e_demand/app/generalImports.dart';
 import 'package:flutter/material.dart';
 
@@ -84,7 +85,11 @@ class OngoingBookingCard extends StatelessWidget {
                 ),
               ),
               const CustomSizedBox(width: 8),
-              BookingStatusChip(status: booking.status ?? ''),
+              if (booking.quickService != null) ...[
+              const QsTag(),
+              const CustomSizedBox(width: 6),
+            ],
+            BookingStatusChip(status: booking.status ?? ''),
             ],
           ),
           const CustomSizedBox(height: 16),

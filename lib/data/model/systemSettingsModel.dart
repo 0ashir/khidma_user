@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+﻿import 'package:intl/intl.dart';
 import '../../app/generalImports.dart';
 
 class SystemSettingsModel {
@@ -437,10 +437,10 @@ class AppSetting {
 
   AppSetting.fromJson(final Map<String, dynamic> json) {
     customerCurrentVersionAndroidApp =
-        json["customer_current_version_android_app"];
-    customerCurrentVersionIosApp = json["customer_current_version_ios_app"];
+        json["customer_current_version_android_app"]?.toString();
+    customerCurrentVersionIosApp = json["customer_current_version_ios_app"]?.toString();
     customerCompulsaryUpdateForceUpdate =
-        json["customer_compulsary_update_force_update"];
+        json["customer_compulsary_update_force_update"]?.toString();
     providerCurrentVersionAndroidApp =
         json["provider_current_version_android_app"];
     providerCurrentVersionIosApp = json["provider_current_version_ios_app"];

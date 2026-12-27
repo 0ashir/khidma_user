@@ -1,4 +1,4 @@
-// ignore_for_file: file_names, use_build_context_synchronously
+﻿// ignore_for_file: file_names, use_build_context_synchronously
 
 import 'dart:developer' as developer;
 import 'package:e_demand/app/generalImports.dart';
@@ -188,45 +188,23 @@ class _SplashScreenState extends State<SplashScreen> {
                     return;
                   }
 
-                  final String? latestAndroidVersion =
-                      appSetting.customerCurrentVersionAndroidApp;
-                  final latestIOSVersion =
-                      appSetting.customerCurrentVersionIosApp;
-
-                  final packageInfo = await PackageInfo.fromPlatform();
-
-                  final currentApplicationVersion = packageInfo.version;
-
-                  final currentVersion = Version.parse(
-                    currentApplicationVersion,
+                  // Never blocks start-up: unreadable versions count as no update.
+                  final updateKind = await AppUpdateChecker.evaluate(
+                    appSetting,
                   );
-                  final latestVersionAndroid = Version.parse(
-                    latestAndroidVersion == ''
-                        ? "1.0.0"
-                        : latestAndroidVersion ?? '1.0.0',
-                  );
-                  final latestVersionIos = Version.parse(
-                    latestIOSVersion == ''
-                        ? "1.0.0"
-                        : latestIOSVersion ?? "1.0.0",
-                  );
-
-                  if ((Platform.isAndroid &&
-                          latestVersionAndroid > currentVersion) ||
-                      (Platform.isIOS && latestVersionIos > currentVersion)) {
-                    if (appSetting.customerCompulsaryUpdateForceUpdate == '1') {
-                      Navigator.pushReplacementNamed(
-                        context,
-                        appUpdateScreen,
-                        arguments: {'isForceUpdate': true},
-                      );
-                      return;
-                    } else {
-                      _checkAuthentication(isNeedToShowAppUpdate: true);
-                    }
-                  } else {
-                    _checkAuthentication(isNeedToShowAppUpdate: false);
+                  if (!context.mounted) return;
+                  AppUpdateChecker.watchResume();
+                  if (updateKind == AppUpdateKind.force) {
+                    Navigator.pushReplacementNamed(
+                      context,
+                      appUpdateScreen,
+                      arguments: {'isForceUpdate': true},
+                    );
+                    return;
                   }
+                  _checkAuthentication(
+                    isNeedToShowAppUpdate: updateKind == AppUpdateKind.optional,
+                  );
                 }
               },
           builder:
@@ -284,7 +262,7 @@ class _SplashScreenState extends State<SplashScreen> {
                                 orElse: () => preferredCode == 'ar'
                                     ? const AppLanguage(
                                         languageCode: 'ar',
-                                        languageName: 'العربية',
+                                        languageName: 'Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©',
                                         isRtl: '1',
                                       )
                                     : const AppLanguage(

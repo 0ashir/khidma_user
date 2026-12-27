@@ -1,3 +1,4 @@
+import 'package:e_demand/ui/screens/quickService/quickServiceWidgets.dart';
 import 'package:e_demand/app/generalImports.dart';
 import 'package:e_demand/ui/widgets/bookingAddressText.dart';
 import 'package:flutter/material.dart';
@@ -120,6 +121,10 @@ class BookingDetailSummaryCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (bookingDetails.quickService != null) ...[
+              const QsTag(),
+              const CustomSizedBox(width: 6),
+            ],
             BookingStatusChip(status: bookingDetails.status ?? ''),
           ],
         ),
@@ -138,6 +143,10 @@ class BookingDetailSummaryCard extends StatelessWidget {
                 fontWeight: FontWeight.w500,
                 color: context.colors.textPrimary,
               ),
+              if (bookingDetails.quickService != null) ...[
+                const CustomSizedBox(height: 4),
+                QsBookingLine(info: bookingDetails.quickService!),
+              ],
               if ((serviceCategory ?? '').isNotEmpty) ...[
                 const CustomSizedBox(height: 4),
                 CustomText(

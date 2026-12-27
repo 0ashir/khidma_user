@@ -16,6 +16,8 @@ class HiveRepository {
   static String lastSkippedMaintenanceScheduleWarningKey =
       "lastSkippedMaintenanceScheduleWarning";
 
+  static String quickServiceCategoryKey = "quickServiceCategoryId";
+
   ///--------------------------------- userDetailBox Keys
   ///
   static String userIdKey = "id";
@@ -203,6 +205,15 @@ class HiveRepository {
 
   static set setUserLoggedIn(enable) =>
       Hive.box(authStatusBoxKey).put(isAuthenticatedKey, enable);
+
+  /// Hourly maids category, as the server last told us. Known even when the
+  /// server cannot be reached; the default is the live "Hourly Maids" category.
+  static String get quickServiceCategoryId =>
+      (Hive.box(authStatusBoxKey).get(quickServiceCategoryKey) ?? '3')
+          .toString();
+
+  static set setQuickServiceCategoryId(final String id) =>
+      Hive.box(authStatusBoxKey).put(quickServiceCategoryKey, id);
 
   static bool get isUserFirstTimeInApp =>
       Hive.box(authStatusBoxKey).get(isUserFirstTimeKey) ?? true;

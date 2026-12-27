@@ -1,4 +1,5 @@
 import 'package:e_demand/app/generalImports.dart';
+import 'package:e_demand/ui/screens/quickService/quickServiceEntryCard.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -320,6 +321,8 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> {
             color: context.colors.backgroundSecondary,
             child: Column(
               children: [
+                // Ladies Cleaning only: shows nothing for other categories.
+                QuickServiceEntryCard(categoryId: widget.categoryId),
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: FutureBuilder<Map<String, dynamic>>(

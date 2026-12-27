@@ -11,6 +11,7 @@ class CheckoutBillDetailsCard extends StatelessWidget {
     required this.onToggle,
     this.originalTotalText,
     this.savedBadgeText,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16),
     super.key,
   });
 
@@ -22,6 +23,7 @@ class CheckoutBillDetailsCard extends StatelessWidget {
   final String? savedBadgeText;
   final bool isExpanded;
   final VoidCallback onToggle;
+  final EdgeInsetsGeometry margin;
 
   Widget _buildBillToggleButton(final BuildContext context) =>
       CustomInkWellContainer(
@@ -117,7 +119,7 @@ class CheckoutBillDetailsCard extends StatelessWidget {
 
   @override
   Widget build(final BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
+    padding: margin,
     child: CustomContainer(
       padding: const EdgeInsets.all(12),
       color: context.colors.surfacePrimary,

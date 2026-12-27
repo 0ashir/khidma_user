@@ -791,7 +791,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
 
       final UpdateUserDetails updateUserDetails = UpdateUserDetails(
-        email: emailController.value.text,
+        email: emailController.value.text.trim(),
         phone: phoneNumber,
         countryCode: phoneCountryCode ?? '',
         username: usernameController.value.text,
