@@ -390,6 +390,7 @@ export '../ui/screens/checkout/widgets/providerDistanceBanner.dart';
 export '../ui/screens/checkout/widgets/providerLocationBottomSheet.dart';
 
 export 'package:e_demand/data/model/allCategoryModel.dart';
+export 'package:e_demand/data/model/serviceGroupModel.dart';
 export 'package:e_demand/cubits/addCategoryCubit.dart';
 
 export 'package:e_demand/ui/widgets/animation/headingAmountAnimation.dart';

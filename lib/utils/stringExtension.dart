@@ -240,6 +240,15 @@ extension StringExtension on String {
     ).format(dateTime);
   }
 
+  /// Short form of a weekday name. Arabic names all start with "ال", so the
+  /// first letters would look the same: drop "ال" and keep the full word.
+  String get shortWeekday {
+    if (RegExp('[\u0600-\u06FF]').hasMatch(this)) {
+      return startsWith('ال') ? substring(2) : this;
+    }
+    return length > 3 ? substring(0, 3) : this;
+  }
+
   String get _timePattern =>
       dateAndTimeSetting["use24HourFormat"] ? 'HH:mm' : 'hh:mm a';
 

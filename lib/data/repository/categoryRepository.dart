@@ -112,6 +112,46 @@ class CategoryRepository {
     return categories;
   }
 
+  String get _groupsCacheKey => ApiResponseCache.keyFor(
+    ApiUrl.getServiceGroups,
+    <String, dynamic>{},
+    userSpecific: false,
+  );
+
+  List<ServiceGroupModel> _groupsFrom(final Map<String, dynamic> result) {
+    final data = result['data'];
+    if (data is! List) return <ServiceGroupModel>[];
+    return data
+        .whereType<Map>()
+        .map(
+          (raw) => ServiceGroupModel.fromJson(Map<String, dynamic>.from(raw)),
+        )
+        .toList();
+  }
+
+  /// Admin Service Groups for the Services tab. Empty = no groups set up.
+  List<ServiceGroupModel>? cachedServiceGroups() {
+    final cached = ApiResponseCache.read(_groupsCacheKey, allowExpired: true);
+    if (cached == null) return null;
+    try {
+      return _groupsFrom(cached);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<ServiceGroupModel>> fetchServiceGroups() async {
+    final result = await ApiClient.post(
+      parameter: <String, dynamic>{},
+      url: ApiUrl.getServiceGroups,
+      useAuthToken: false,
+    );
+    if (result['error'] == true) throw Exception('service groups failed');
+    final groups = _groupsFrom(result);
+    await ApiResponseCache.write(_groupsCacheKey, result);
+    return groups;
+  }
+
   ///This method is used to fetch categories
   Future<List<CategoryModel>> fetchCategory({
     final int? limitOfAPIData,

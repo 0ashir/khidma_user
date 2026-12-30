@@ -1,10 +1,21 @@
 import 'package:e_demand/app/generalImports.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class MyRequestListScreen extends StatefulWidget {
-  const MyRequestListScreen({required this.scrollController, final Key? key})
-    : super(key: key);
+  const MyRequestListScreen({
+    required this.scrollController,
+    this.showBackButton = false,
+    final Key? key,
+  }) : super(key: key);
   final ScrollController scrollController;
+
+  /// True when opened as its own page (from Profile), not as a tab.
+  final bool showBackButton;
+
+  static Route route() => CupertinoPageRoute(
+    builder: (_) => _MyRequestPage(),
+  );
 
   @override
   State<MyRequestListScreen> createState() => _MyRequestListScreenState();
@@ -129,7 +140,7 @@ class _MyRequestListScreenState extends State<MyRequestListScreen> {
         appBar: UiUtils.getSimpleAppBar(
           context: context,
           title: 'myRequest'.translate(context: context),
-          isLeadingIconEnable: false,
+          isLeadingIconEnable: widget.showBackButton,
           bottom: PreferredSize(
             preferredSize: Size.fromHeight(60.rh(context)),
             child: _buildStatusFilterTabs(),
@@ -249,9 +260,11 @@ class _MyRequestListScreenState extends State<MyRequestListScreen> {
       padding: EdgeInsetsDirectional.only(
         end: 16,
         bottom:
-            kBottomNavigationBarHeight.rh(context) +
+            (widget.showBackButton
+                ? 0
+                : kBottomNavigationBarHeight.rh(context)) +
             MediaQuery.paddingOf(context).bottom +
-            36,
+            (widget.showBackButton ? 20 : 36),
       ),
       child: CustomInkWellContainer(
         borderRadius: BorderRadius.circular(100),
@@ -395,4 +408,24 @@ class _MyRequestListScreenState extends State<MyRequestListScreen> {
             },
           );
   }
+}
+
+/// Owns the scroll controller when My Requests is opened from Profile.
+class _MyRequestPage extends StatefulWidget {
+  @override
+  State<_MyRequestPage> createState() => _MyRequestPageState();
+}
+
+class _MyRequestPageState extends State<_MyRequestPage> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(final BuildContext context) =>
+      MyRequestListScreen(scrollController: _controller, showBackButton: true);
 }

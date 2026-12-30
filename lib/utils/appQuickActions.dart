@@ -33,31 +33,46 @@ class AppQuickActions {
                 .currentState
                 ?.selectedIndexOfBottomNavigationBar
                 .value =
-            3;
+            4;
       }
     });
   }
 
+  /// Shortcut title in the chosen language. There is no BuildContext here, so
+  /// the stored language file is read. English keeps its own short titles.
+  static String _title(final String key, final String en, final String ar) {
+    if (!Hive.isBoxOpen(HiveRepository.languageBoxKey) ||
+        !AppLocalization.isArabicLanguageCode(
+          HiveRepository.getCurrentLanguage()?.languageCode ?? '',
+        )) {
+      return en;
+    }
+    final Object? data = HiveRepository.getLanguageJsonData();
+    final String value = data is Map ? '${data[key] ?? ''}'.trim() : '';
+    return RegExp('[\u0600-\u06FF]').hasMatch(value) ? value : ar;
+  }
+
+  /// Call again after the language changes, so the titles follow it.
   static void createAppQuickActions() {
     AppQuickActions().quickActions.setShortcutItems(<ShortcutItem>[
-      const ShortcutItem(
+      ShortcutItem(
         type: 'profile',
-        localizedTitle: 'Profile',
+        localizedTitle: _title('profile', 'Profile', 'حسابي'),
         icon: 'profile',
       ),
-      const ShortcutItem(
+      ShortcutItem(
         type: 'category',
-        localizedTitle: 'Category',
+        localizedTitle: _title('categories', 'Category', 'الفئات'),
         icon: 'category',
       ),
-      const ShortcutItem(
+      ShortcutItem(
         type: 'booking',
-        localizedTitle: 'Booking',
+        localizedTitle: _title('booking', 'Booking', 'الحجوزات'),
         icon: 'booking',
       ),
-      const ShortcutItem(
+      ShortcutItem(
         type: 'explore',
-        localizedTitle: 'Explore',
+        localizedTitle: _title('explore', 'Explore', 'استكشف'),
         icon: 'explore',
       ),
     ]);

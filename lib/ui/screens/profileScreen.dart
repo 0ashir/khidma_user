@@ -454,6 +454,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             },
                           ),
                           _buildListItemWidget(
+                            imageName: AppAssets.inactiveMyReq,
+                            title: 'myRequests'.translate(context: context),
+                            bottomPadding: 12,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MyRequestListScreen.route(),
+                              );
+                            },
+                          ),
+                          _buildListItemWidget(
                             imageName: AppAssets.drFavorite,
                             title: 'bookmark'.translate(context: context),
                             bottomPadding: 12,

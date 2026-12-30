@@ -114,19 +114,32 @@ class BookingActionBar extends StatelessWidget {
     required final VoidCallback onTap,
   }) {
     return CustomInkWellContainer(
-      borderRadius: BorderRadius.circular(UiUtils.borderRadiusOf12),
+      borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: CustomContainer(
-        padding: const EdgeInsets.all(12),
-        color: context.colors.backgroundBrandSubtle,
-        border: Border.all(color: context.colors.borderBrand),
-        borderRadius: UiUtils.borderRadiusOf12,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        color: context.colors.backgroundBrand,
+        borderRadius: 14,
         alignment: Alignment.center,
-        child: CustomText(
-          label.translate(context: context),
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-          color: context.colors.textBrand,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.calendar_month_outlined,
+              size: 22,
+              color: context.colors.textInverseLight,
+            ),
+            const CustomSizedBox(width: 10),
+            Flexible(
+              child: CustomText(
+                label.translate(context: context),
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                maxLines: 1,
+                color: context.colors.textInverseLight,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -170,13 +183,13 @@ class BookingActionBar extends StatelessWidget {
 
             return CustomInkWellContainer(
               onTap: isCancelling ? null : onCancel,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               child: CustomContainer(
                 width: double.infinity,
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(14),
                 color: context.colors.backgroundErrorSubtle,
                 border: Border.all(color: context.colors.borderError),
-                borderRadius: 12,
+                borderRadius: 14,
                 child: Center(
                   child: isCancelling
                       ? CustomCircularProgressIndicator(

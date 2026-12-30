@@ -2,12 +2,17 @@ import 'package:e_demand/app/generalImports.dart';
 import 'package:e_demand/ui/widgets/animation/slide_animation.dart';
 import 'package:flutter/material.dart';
 
+import 'providerServiceTile.dart';
+
 class ProviderServicesContainer extends StatefulWidget {
   final String providerID;
   final String isProviderAvailableAtLocation;
   final String? selectedCategoryId;
   final String? selectedCategoryName;
   final Map<String, String> translatedCategoryNames;
+
+  /// Category id -> picture, for the category header bars.
+  final Map<String, String> categoryImages;
   final VoidCallback? onClearCategoryFilter;
   final ServiceFilterModel? filter;
   final VoidCallback? onClearFilter;
@@ -19,6 +24,7 @@ class ProviderServicesContainer extends StatefulWidget {
     this.selectedCategoryId,
     this.selectedCategoryName,
     this.translatedCategoryNames = const {},
+    this.categoryImages = const {},
     this.onClearCategoryFilter,
     this.filter,
     this.onClearFilter,
@@ -126,32 +132,75 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
     ServiceCategoryGroup group,
     bool expanded,
   ) {
+    final String image = widget.categoryImages[group.categoryId] ?? '';
+    final int count = group.totalServices;
     return CustomInkWellContainer(
+      borderRadius: BorderRadius.circular(12),
       onTap: () =>
           setState(() => _expandedOverride[group.categoryId] = !expanded),
-      child: Row(
-        children: [
-          Expanded(
-            child: CustomText(
-              '${widget.translatedCategoryNames[group.categoryId] ?? group.categoryName} (${group.totalServices})',
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 6),
+        decoration: BoxDecoration(
+          // Soft lavender of the design sample (light mode only).
+          color: Theme.of(context).brightness == Brightness.dark
+              ? context.colors.backgroundBrandSubtle
+              : const Color(0xFFF7F6FB),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: context.colors.backgroundPrimary,
+                shape: BoxShape.circle,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: image.isNotEmpty
+                  ? CustomCachedNetworkImage(
+                      networkImageUrl: image,
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.cover,
+                      avoideResponsive: true,
+                    )
+                  : Icon(
+                      Icons.home_repair_service_rounded,
+                      size: 18,
+                      color: context.colors.iconBrand,
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: CustomText(
+                widget.translatedCategoryNames[group.categoryId] ??
+                    group.categoryName,
+                maxLines: 1,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: context.colors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            CustomText(
+              '(${count == 1 ? pdText(context, 'pdServiceCount') : pdText(context, 'pdServicesCount', {'n': count})})',
               maxLines: 1,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: context.colors.textPrimary,
+              fontSize: 13,
+              color: context.colors.textSecondary,
             ),
-          ),
-          AnimatedRotation(
-            turns: expanded ? 0.5 : 0,
-            duration: const Duration(milliseconds: 200),
-            child: CustomSvgPicture(
-              avoideResponsive: true,
-              svgImage: AppAssets.downArrow,
-              height: 24,
-              width: 24,
-              color: context.colors.iconPrimary,
+            const Spacer(),
+            AnimatedRotation(
+              turns: expanded ? 0.5 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 24,
+                color: context.colors.iconPrimary,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -164,7 +213,7 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
     return Column(
       key: ValueKey(group.categoryId),
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 12,
+      spacing: 8,
       children: [
         _categoryHeader(context, group, expanded),
         if (expanded)
@@ -180,18 +229,10 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
   Widget _cardList(BuildContext context, List<Widget> cards) =>
       ResponsiveHelper.isTabletDevice(context)
       ? EqualHeightGrid(spacing: 20, children: cards)
-      : Column(spacing: 12, children: cards);
+      : Column(spacing: 8, children: cards);
 
-  Widget _categorySeparator(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: CustomContainer(
-        height: 1,
-        width: double.infinity,
-        color: context.colors.borderMuted,
-      ),
-    );
-  }
+  Widget _categorySeparator(BuildContext context) =>
+      const SizedBox(height: 12);
 
   Widget _exploreMoreServicesLabel(BuildContext context) {
     return Padding(
@@ -212,32 +253,12 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
         : ((service.companyName ?? '').isNotEmpty
               ? service.companyName
               : service.partnerName);
-    return ServiceCard(
-      serviceId: service.id ?? '',
+    return ProviderServiceTile(
+      key: ValueKey('svc-${service.id}'),
+      service: service,
       providerId: widget.providerID,
-      title: service.translatedTitle,
-      image: service.imageOfTheService,
-      price: service.price,
-      discountedPrice: service.discountedPrice,
-      discountPercentage: service.discountPercentage,
-      duration: service.duration,
-      durationType: service.durationType,
-      addButtonBackgroundColor: context.colors.backgroundBrandSubtle,
-      numberOfMembersRequired: service.numberOfMembersRequired,
-      averageRating:
-          null, // Ratings stay hidden in the provider's service list.
-      maximumAllowedQuantity:
-          int.tryParse(service.maxQuantityAllowed ?? '0') ?? 0,
       isProviderAvailableAtLocation: widget.isProviderAvailableAtLocation,
-      description: service.translatedDescription,
-      companyName: service.companyName,
-      showProviderName: false,
-      isProviderVerified: service.isProviderVerified ?? false,
-      isBookmarked: service.isBookmarked,
       serviceProviderName: serviceProviderName,
-      showRatingAsBadge: true,
-      imageHeight: 110,
-      imageWidth: 80,
       onTap: () {
         Navigator.pushNamed(
           context,
@@ -450,9 +471,9 @@ class _ProviderServicesContainerState extends State<ProviderServicesContainer> {
         return true;
       },
       child: Container(
-        color: context.colors.backgroundSecondary,
+        color: context.colors.backgroundPrimary,
         child: Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.only(top: 4),
           child: SlideAnimationScope(
             builder: (context, controller) => SlideAnimation(
               position: 0,

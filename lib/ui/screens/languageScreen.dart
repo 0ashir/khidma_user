@@ -91,6 +91,7 @@ class _LanguageScreenState extends State<LanguageScreen> {
               data: state.jsonData,
               lang: state.currentLanguage,
             );
+            AppQuickActions.createAppQuickActions();
             if (!context.mounted) return;
             await context.read<SystemSettingCubit>().getSystemSettings();
             if (!context.mounted) return;

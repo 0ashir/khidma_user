@@ -1010,5 +1010,7 @@
   "scheduleNowLbl": "Schedule Now",
   "priceFromLbl": "From",
   "serviceCountOne": "service",
-  "serviceCountMany": "services"
+  "serviceCountMany": "services",
+  "hrsLeft": "Hrs Left",
+  "unknownUser": "Unknown User"
 }

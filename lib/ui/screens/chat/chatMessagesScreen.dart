@@ -152,7 +152,10 @@ class _ChatMessagesScreenState extends State<ChatMessagesScreen> {
   }
 
   Widget _buildDateLabel({required DateTime date}) {
-    final String formattedDate = DateFormat('d MMMM').format(date);
+    final String formattedDate = DateFormat(
+      'd MMMM',
+      isArabicApp(context) ? 'ar' : 'en',
+    ).format(date);
     final String dayLabel;
 
     if (date.isToday()) {

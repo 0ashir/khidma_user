@@ -1,6 +1,7 @@
 import 'package:e_demand/ui/screens/quickService/quickServiceWidgets.dart';
 import 'package:e_demand/app/generalImports.dart';
 import 'package:e_demand/ui/widgets/bookingAddressText.dart';
+import 'package:e_demand/ui/screens/bookingsDetails/widgets/bookingDetailSection.dart';
 import 'package:flutter/material.dart';
 
 class BookingDetailSummaryCard extends StatelessWidget {
@@ -59,190 +60,66 @@ class BookingDetailSummaryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildIconRow(
+  Widget _buildDateTimeCell(
     final BuildContext context, {
     required final String icon,
-    required final String text,
-    final int maxLines = 1,
+    required final String label,
+    required final String value,
   }) => Row(
-    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       CustomSvgPicture(
         svgImage: icon,
-        height: 20,
-        width: 20,
-        color: context.colors.iconPrimary,
+        height: 22,
+        width: 22,
+        color: context.colors.iconBrand,
         avoideResponsive: true,
       ),
-      const CustomSizedBox(width: 4),
-      Flexible(
-        child: CustomText(
-          text,
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          color: context.colors.textPrimary,
-          maxLines: maxLines,
+      const CustomSizedBox(width: 10),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomText(
+              label,
+              fontSize: 12,
+              color: context.colors.textSecondary,
+            ),
+            const CustomSizedBox(height: 2),
+            CustomText(
+              value,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              maxLines: 2,
+              color: context.colors.textPrimary,
+            ),
+          ],
         ),
       ),
     ],
   );
 
+  String _dateText(final BuildContext context) => _multipleDaysBooking == null
+      ? (bookingDetails.date ?? '').formatDate()
+      : '${(_multipleDaysBooking!.startDate ?? '').formatDate()} ${'to'.translate(context: context)} ${(_multipleDaysBooking!.endDate ?? '').formatDate()}';
+
+  String _timeText(final BuildContext context) => _multipleDaysBooking == null
+      ? (bookingDetails.startTime ?? '').localeFormatTime()
+      : '${_hhmmOf(_multipleDaysBooking!.startTime).localeFormatTime()} ${'to'.translate(context: context)} ${_hhmmOf(_multipleDaysBooking!.endTime).localeFormatTime()}';
+
+  Widget _divider(final BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: CustomContainer(height: 1, color: context.colors.borderDefault),
+  );
+
   @override
-  Widget build(final BuildContext context) => CustomContainer(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    color: context.colors.surfacePrimary,
-    borderRadius: 12,
+  Widget build(final BuildContext context) => BdCard(
+    padding: const EdgeInsets.all(14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CustomText(
-                    'invoiceNumber'.translate(context: context),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: context.colors.textSecondary,
-                  ),
-                  const CustomSizedBox(height: 4),
-                  CustomText(
-                    '#${bookingDetails.id ?? ''}',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: context.colors.textPrimary,
-                  ),
-                ],
-              ),
-            ),
-            if (bookingDetails.quickService != null) ...[
-              const QsTag(),
-              const CustomSizedBox(width: 6),
-            ],
-            BookingStatusChip(status: bookingDetails.status ?? ''),
-          ],
-        ),
-        const CustomSizedBox(height: 12),
-
-        CustomContainer(height: 1, color: context.colors.borderDefault),
-        const CustomSizedBox(height: 16),
-        if (_hasServiceDetails) ...[
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CustomText(
-                serviceName!,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: context.colors.textPrimary,
-              ),
-              if (bookingDetails.quickService != null) ...[
-                const CustomSizedBox(height: 4),
-                QsBookingLine(info: bookingDetails.quickService!),
-              ],
-              if ((serviceCategory ?? '').isNotEmpty) ...[
-                const CustomSizedBox(height: 4),
-                CustomText(
-                  serviceCategory!,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: context.colors.textBrand,
-                ),
-              ],
-              const CustomSizedBox(height: 12),
-              CustomText(
-                (servicePrice ?? '0').priceFormat(
-                  context,
-                  currencySymbol: bookingDetails.currencySymbol,
-                  decimalPlaces: bookingDetails.currencyDecimalPlaces,
-                ),
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: context.colors.textPrimary,
-              ),
-            ],
-          ),
-          const CustomSizedBox(height: 16),
-          CustomContainer(height: 1, color: context.colors.borderDefault),
-          const CustomSizedBox(height: 16),
-        ],
-        if (_shouldShowOTP) ...[
-          CustomContainer(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            color: context.colors.backgroundBrandSubtle,
-            borderRadius: 8,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                CustomText(
-                  'otp'.translate(context: context),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: context.colors.textPrimary,
-                ),
-                CustomText(
-                  bookingDetails.otp ?? '',
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: context.colors.textPrimary,
-                ),
-              ],
-            ),
-          ),
-          const CustomSizedBox(height: 16),
-        ],
-        if (_multipleDaysBooking == null)
-          Row(
-            children: [
-              Expanded(
-                child: _buildIconRow(
-                  context,
-                  icon: AppAssets.calendar,
-                  text: (bookingDetails.date ?? '').formatDate(),
-                ),
-              ),
-              Expanded(
-                child: _buildIconRow(
-                  context,
-                  icon: AppAssets.clock,
-                  text:
-                      '${bookingDetails.startTime!.localeFormatTime()} ${'to'.translate(context: context)} ${bookingDetails.endTime!.localeFormatTime()}',
-                ),
-              ),
-            ],
-          )
-        else
-          Row(
-            children: [
-              Expanded(
-                child: _buildIconRow(
-                  context,
-                  icon: AppAssets.calendar,
-                  maxLines: 2,
-                  text:
-                      '${(_multipleDaysBooking!.startDate ?? '').formatDate()} ${'to'.translate(context: context)} ${(_multipleDaysBooking!.endDate ?? '').formatDate()}',
-                ),
-              ),
-              Expanded(
-                child: _buildIconRow(
-                  context,
-                  icon: AppAssets.clock,
-                  maxLines: 2,
-                  text:
-                      '${_hhmmOf(_multipleDaysBooking!.startTime).localeFormatTime()} ${'to'.translate(context: context)} ${_hhmmOf(_multipleDaysBooking!.endTime).localeFormatTime()}',
-                ),
-              ),
-            ],
-          ),
-        const CustomSizedBox(height: 12),
         CustomInkWellContainer(
           showRippleEffect: false,
           onTap: () => _openMap(context),
@@ -251,42 +128,157 @@ class BookingDetailSummaryCard extends StatelessWidget {
             children: [
               CustomSvgPicture(
                 svgImage: AppAssets.mapPinArea,
-                height: 20,
-                width: 20,
-                color: context.colors.iconPrimary,
+                height: 24,
+                width: 24,
+                color: context.colors.iconBrand,
                 avoideResponsive: true,
               ),
-              const CustomSizedBox(width: 8),
+              const CustomSizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     CustomText(
-                      (_isAtStore ? 'atStore' : 'atHome').translate(
-                        context: context,
-                      ),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      color: context.colors.textBrand,
+                      bdText(context, 'bdServiceLocation'),
+                      fontSize: 12,
+                      color: context.colors.textSecondary,
                     ),
-                    const CustomSizedBox(height: 4),
+                    const CustomSizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        CustomContainer(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
+                          color: context.colors.backgroundBrandSubtle,
+                          borderRadius: 8,
+                          child: CustomText(
+                            bdText(
+                              context,
+                              _isAtStore ? 'bdAtStore' : 'bdAtDoorstep',
+                            ),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: context.colors.textBrand,
+                          ),
+                        ),
+                        if (bookingDetails.quickService != null)
+                          const QsTag(),
+                      ],
+                    ),
+                    const CustomSizedBox(height: 6),
                     BookingAddressText(
                       bookingDetails.address ?? '',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                       color: context.colors.textPrimary,
                     ),
                   ],
                 ),
               ),
+              if (_isAtStore) ...[
+                const CustomSizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 26,
+                  color: context.colors.iconBrand,
+                ),
+              ],
             ],
           ),
         ),
+        _divider(context),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _buildDateTimeCell(
+                context,
+                icon: AppAssets.calendar,
+                label: bdText(context, 'bdDate'),
+                value: _dateText(context),
+              ),
+            ),
+            Container(
+              width: 1,
+              height: 40,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              color: context.colors.borderDefault,
+            ),
+            Expanded(
+              child: _buildDateTimeCell(
+                context,
+                icon: AppAssets.clock,
+                label: bdText(context, 'bdTime'),
+                value: _timeText(context),
+              ),
+            ),
+          ],
+        ),
+        if (_hasServiceDetails) ...[
+          _divider(context),
+          CustomText(
+            serviceName!,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: context.colors.textPrimary,
+          ),
+          if (bookingDetails.quickService != null) ...[
+            const CustomSizedBox(height: 4),
+            QsBookingLine(info: bookingDetails.quickService!),
+          ],
+          if ((serviceCategory ?? '').isNotEmpty) ...[
+            const CustomSizedBox(height: 4),
+            CustomText(
+              serviceCategory!,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: context.colors.textBrand,
+            ),
+          ],
+          const CustomSizedBox(height: 8),
+          CustomText(
+            (servicePrice ?? '0').priceFormat(
+              context,
+              currencySymbol: bookingDetails.currencySymbol,
+              decimalPlaces: bookingDetails.currencyDecimalPlaces,
+            ),
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: context.colors.textBrand,
+          ),
+        ],
+        if (_shouldShowOTP) ...[
+          _divider(context),
+          CustomContainer(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            color: context.colors.backgroundBrandSubtle,
+            borderRadius: 8,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                CustomText(
+                  'otp'.translate(context: context),
+                  fontSize: 12,
+                  color: context.colors.textPrimary,
+                ),
+                CustomText(
+                  bookingDetails.otp ?? '',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: context.colors.textBrand,
+                ),
+              ],
+            ),
+          ),
+        ],
         if (_showCancellationInfo) ...[
-          const CustomSizedBox(height: 16),
-          CustomContainer(height: 1, color: context.colors.borderDefault),
-          const CustomSizedBox(height: 16),
+          _divider(context),
           _buildCancellationInfoBox(context),
         ],
       ],

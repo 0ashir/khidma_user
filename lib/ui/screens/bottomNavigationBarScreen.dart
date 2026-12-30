@@ -134,10 +134,10 @@ class CustomNavigationBarState extends State<CustomNavigationBar>
                         key: UiUtils.bookingScreenGlobalKey,
                         scrollController: scrollControllerList[1],
                       ),
-                      const ChatUsersScreen(),
-                      MyRequestListScreen(
-                        scrollController: scrollControllerList[3],
+                      CategoryScreen(
+                        scrollController: scrollControllerList[2],
                       ),
+                      const ChatUsersScreen(),
                       ProfileScreen(
                         scrollController: scrollControllerList[4],
                         currentVersion: '1.0.0',
@@ -199,135 +199,52 @@ class CustomNavigationBarState extends State<CustomNavigationBar>
                                           offset: const Offset(0, 2),
                                         ),
                                       ],
-                                child: BottomNavigationBar(
-                                  backgroundColor: Colors.transparent,
-                                  selectedItemColor: context.colors.textBrand,
-                                  unselectedItemColor:
-                                      context.colors.textSecondary,
-                                  selectedLabelStyle: const TextStyle(
-                                    fontSize: 11,
-                                    height: 16 / 11,
-                                    fontWeight: FontWeight.w700,
+                                child: SafeArea(
+                                  top: false,
+                                  child: Row(
+                                    children: [
+                                      _navItem(
+                                        index: 0,
+                                        icon: AppAssets.kpHome,
+                                        activeIcon: AppAssets.kpHomeActive,
+                                        title: 'home'.translate(
+                                          context: context,
+                                        ),
+                                      ),
+                                      _navItem(
+                                        index: 1,
+                                        icon: AppAssets.kpBooking,
+                                        activeIcon: AppAssets.kpBookingActive,
+                                        title: _navText('navBookings'),
+                                      ),
+                                      _navItem(
+                                        index: 2,
+                                        icon: AppAssets.kpServices,
+                                        activeIcon: AppAssets.kpServicesActive,
+                                        title: 'services'.translate(
+                                          context: context,
+                                        ),
+                                      ),
+                                      _navItem(
+                                        index: 3,
+                                        icon: AppAssets.kpChat,
+                                        activeIcon: AppAssets.kpChatActive,
+                                        title: 'chat'.translate(
+                                          context: context,
+                                        ),
+                                        iconBuilder: (icon) =>
+                                            _ChatNavIconWithBadge(icon: icon),
+                                      ),
+                                      _navItem(
+                                        index: 4,
+                                        icon: AppAssets.kpProfile,
+                                        activeIcon: AppAssets.kpProfileActive,
+                                        title: 'profile'.translate(
+                                          context: context,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  unselectedLabelStyle: const TextStyle(
-                                    fontSize: 11,
-                                    height: 16 / 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  currentIndex:
-                                      selectedIndexOfBottomNavigationBar.value,
-                                  showUnselectedLabels: true,
-                                  showSelectedLabels: true,
-                                  elevation: 0,
-                                  type: BottomNavigationBarType.fixed,
-                                  onTap: (final int selectedIndex) {
-                                    final previousSelectedIndex =
-                                        selectedIndexOfBottomNavigationBar
-                                            .value;
-                                    selectedIndexOfBottomNavigationBar.value =
-                                        selectedIndex;
-                                    //animate scroll to top when pressing the item twice
-                                    if (previousSelectedIndex ==
-                                            selectedIndex &&
-                                        scrollControllerList[selectedIndex]
-                                            .hasClients &&
-                                        scrollControllerList[selectedIndex]
-                                            .positions
-                                            .isNotEmpty) {
-                                      try {
-                                        scrollControllerList[selectedIndex]
-                                            .animateTo(
-                                              0,
-                                              duration: const Duration(
-                                                milliseconds: 500,
-                                              ),
-                                              curve: Curves.easeInOut,
-                                            );
-                                      } catch (e) {
-                                        debugPrint(
-                                          'Error animating scroll: $e',
-                                        );
-                                      }
-                                    }
-
-                                    if (HiveRepository.getUserToken == '' &&
-                                        selectedIndex == 1 &&
-                                        previousSelectedIndex != 1) {
-                                      UiUtils.showBottomSheet(
-                                        context: context,
-                                        enableDrag: true,
-                                        isScrollControlled: true,
-                                        useSafeArea: true,
-                                        child: const LoginRequiredBottomSheet(),
-                                      );
-                                    }
-                                    if (HiveRepository.getUserToken == '' &&
-                                        selectedIndex == 3 &&
-                                        previousSelectedIndex != 3) {
-                                      UiUtils.showBottomSheet(
-                                        context: context,
-                                        enableDrag: true,
-                                        isScrollControlled: true,
-                                        useSafeArea: true,
-                                        child: const LoginRequiredBottomSheet(),
-                                      );
-                                    }
-                                  },
-                                  items: [
-                                    _getBottomNavigationBarItem(
-                                      activeImage: AppAssets.activeExplore,
-                                      deActiveImage: AppAssets.inactiveExplore,
-                                      title: 'home'.translate(context: context),
-                                      index: 0,
-                                      currentIndex:
-                                          selectedIndexOfBottomNavigationBar
-                                              .value,
-                                    ),
-                                    _getBottomNavigationBarItem(
-                                      activeImage: AppAssets.activeBooking,
-                                      deActiveImage: AppAssets.inactiveBooking,
-                                      title: 'booking'.translate(
-                                        context: context,
-                                      ),
-                                      index: 1,
-                                      currentIndex:
-                                          selectedIndexOfBottomNavigationBar
-                                              .value,
-                                    ),
-                                    _getBottomNavigationBarItem(
-                                      activeImage: AppAssets.activeChat,
-                                      deActiveImage: AppAssets.inactiveChat,
-                                      title: 'chat'.translate(context: context),
-                                      index: 2,
-                                      currentIndex:
-                                          selectedIndexOfBottomNavigationBar
-                                              .value,
-                                      iconBuilder: (icon) =>
-                                          _ChatNavIconWithBadge(icon: icon),
-                                    ),
-                                    _getBottomNavigationBarItem(
-                                      activeImage: AppAssets.activeMyReq,
-                                      deActiveImage: AppAssets.inactiveMyReq,
-                                      title: 'myRequests'.translate(
-                                        context: context,
-                                      ),
-                                      index: 3,
-                                      currentIndex:
-                                          selectedIndexOfBottomNavigationBar
-                                              .value,
-                                    ),
-                                    _getBottomNavigationBarItem(
-                                      activeImage: AppAssets.activeProfile,
-                                      deActiveImage: AppAssets.inactiveProfile,
-                                      title: 'profile'.translate(
-                                        context: context,
-                                      ),
-                                      index: 4,
-                                      currentIndex:
-                                          selectedIndexOfBottomNavigationBar
-                                              .value,
-                                    ),
-                                  ],
                                 ),
                               ),
                             ),
@@ -343,40 +260,113 @@ class CustomNavigationBarState extends State<CustomNavigationBar>
     ),
   );
 
-  BottomNavigationBarItem _getBottomNavigationBarItem({
-    required final String activeImage,
-    required final String deActiveImage,
-    required final String title,
+  static const Map<String, List<String>> _navTexts = {
+    'navBookings': ['Bookings', 'الحجوزات'],
+  };
+
+  String _navText(final String key) {
+    final String value = key.translate(context: context);
+    final bool isArabic = Directionality.of(context) == TextDirection.rtl;
+    if (value.isNotEmpty &&
+        value != key &&
+        (!isArabic || RegExp('[\u0600-\u06FF]').hasMatch(value))) {
+      return value;
+    }
+    return (_navTexts[key] ?? [key, key])[isArabic ? 1 : 0];
+  }
+
+  void _onNavTap(final int selectedIndex) {
+    final previousSelectedIndex = selectedIndexOfBottomNavigationBar.value;
+    selectedIndexOfBottomNavigationBar.value = selectedIndex;
+    // Tap the open tab again: scroll it back to the top.
+    if (previousSelectedIndex == selectedIndex &&
+        scrollControllerList[selectedIndex].hasClients &&
+        scrollControllerList[selectedIndex].positions.isNotEmpty) {
+      try {
+        scrollControllerList[selectedIndex].animateTo(
+          0,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+        );
+      } catch (e) {
+        debugPrint('Error animating scroll: $e');
+      }
+    }
+    if (HiveRepository.getUserToken == '' &&
+        selectedIndex == 1 &&
+        previousSelectedIndex != 1) {
+      UiUtils.showBottomSheet(
+        context: context,
+        enableDrag: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        child: const LoginRequiredBottomSheet(),
+      );
+    }
+  }
+
+  /// One tab: icon over label. The open tab gets a soft brand-coloured
+  /// rounded tile behind it, a filled icon and a bold brand label.
+  Widget _navItem({
     required final int index,
-    required final int currentIndex,
+    required final String icon,
+    required final String activeIcon,
+    required final String title,
     final Widget Function(Widget icon)? iconBuilder,
   }) {
-    final icon = currentIndex == index
-        ? CustomContainer(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            borderRadius: 14,
-            color: context.colors.backgroundBrandSubtle,
-            child: CustomSvgPicture(
-              svgImage: activeImage,
-              height: 21,
-              width: 21,
-              color: context.colors.textBrand,
-              avoideResponsive: true,
+    final bool selected = selectedIndexOfBottomNavigationBar.value == index;
+    final Color color = selected
+        ? context.colors.textBrand
+        : context.colors.textSecondary;
+    final Widget iconWidget = CustomSvgPicture(
+      svgImage: selected ? activeIcon : icon,
+      height: 24,
+      width: 24,
+      color: selected ? context.colors.textBrand : context.colors.iconSecondary,
+      avoideResponsive: true,
+    );
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: title,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _onNavTap(index),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: selected
+                    ? context.colors.backgroundBrandSubtle
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  iconBuilder != null ? iconBuilder(iconWidget) : iconWidget,
+                  const SizedBox(height: 4),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 16 / 12,
+                      color: color,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          )
-        : Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: CustomSvgPicture(
-              svgImage: deActiveImage,
-              color: context.colors.iconSecondary,
-              height: 21,
-              width: 21,
-              avoideResponsive: true,
-            ),
-          );
-    return BottomNavigationBarItem(
-      icon: iconBuilder != null ? iconBuilder(icon) : icon,
-      label: title,
+          ),
+        ),
+      ),
     );
   }
 }

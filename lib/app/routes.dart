@@ -291,8 +291,12 @@ class Routes {
       default:
         return CupertinoPageRoute(
           settings: routeSettings,
-          builder: (final _) => const Scaffold(
-            body: Center(child: CustomText("something went wrong")),
+          builder: (final context) => Scaffold(
+            body: Center(
+              child: CustomText(
+                'somethingWentWrong'.translate(context: context),
+              ),
+            ),
           ),
         );
     }

@@ -100,6 +100,8 @@ class BookingListItem {
     startDate = json['start_date']?.toString() ?? '';
     startTime = json['start_time']?.toString() ?? '';
     serviceName = json['service_name']?.toString() ?? '';
+    serviceImage =
+        (json['service_image'] ?? json['image'])?.toString() ?? '';
     otherServicesCount =
         int.tryParse(json['other_services_count']?.toString() ?? '') ?? 0;
     finalTotal = json['final_total']?.toString() ?? '';
@@ -141,6 +143,9 @@ class BookingListItem {
   String? startDate;
   String? startTime;
   String? serviceName;
+
+  /// Photo of the first service, when the server sends one.
+  String? serviceImage;
   int? otherServicesCount;
   String? finalTotal;
   String? currencySymbol;

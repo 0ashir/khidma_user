@@ -19,7 +19,7 @@ class CustomLoadingMore extends StatelessWidget {
               onErrorButtonPressed?.call();
             },
             textColor: context.colors.iconBrand,
-            child: const CustomText('retry'),
+            child: CustomText('retry'.translate(context: context)),
           )
         : const CustomCircularProgressIndicator();
   }

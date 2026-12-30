@@ -235,7 +235,7 @@ class _CalenderBottomSheetState extends State<CalenderBottomSheet>
             ),
             const CustomSizedBox(height: 4),
             CustomText(
-              day.length > 3 ? day.substring(0, 3) : day,
+              day.shortWeekday,
               fontSize: 12,
               color: isSelected
                   ? context.colors.textBrand

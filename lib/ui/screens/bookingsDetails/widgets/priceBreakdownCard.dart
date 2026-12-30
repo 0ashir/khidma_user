@@ -1,4 +1,5 @@
 import 'package:e_demand/app/generalImports.dart';
+import 'package:e_demand/ui/screens/bookingsDetails/widgets/bookingDetailSection.dart';
 import 'package:flutter/material.dart';
 
 class PriceBreakdownCard extends StatefulWidget {
@@ -11,7 +12,7 @@ class PriceBreakdownCard extends StatefulWidget {
 }
 
 class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
-  bool _expanded = false;
+  bool _expanded = true;
 
   bool _isPositive(final String? value) {
     if (value == null || value.isEmpty) return false;
@@ -25,27 +26,6 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
     final String? fixed = paymentMethodLabel(context, m);
     if (fixed != null) return fixed;
     return m.translate(context: context);
-  }
-
-  String _paymentIcon(final String method) {
-    switch (method.toLowerCase()) {
-      case 'stripe':
-      case 'afs':
-        return AppAssets.card;
-      case 'razorpay':
-        return AppAssets.razorpay;
-      case 'paystack':
-        return AppAssets.paystack;
-      case 'paypal':
-        return AppAssets.paypal;
-      case 'flutterwave':
-        return AppAssets.flutterwave;
-      case 'cashfree':
-        return AppAssets.cashfree;
-      case 'cod':
-      default:
-        return AppAssets.cod;
-    }
   }
 
   ({Color background, Color text}) _statusColors(
@@ -89,14 +69,14 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
     final Color? amountColor,
     final FontWeight? amountFontWeight,
   }) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(
       children: [
         Expanded(
           child: CustomText(
             label,
-            fontSize: emphasize ? 14 : 12,
-            fontWeight: emphasize ? FontWeight.w500 : FontWeight.w400,
+            fontSize: emphasize ? 14 : 13,
+            fontWeight: emphasize ? FontWeight.w600 : FontWeight.w400,
             color:
                 labelColor ??
                 (emphasize
@@ -106,7 +86,7 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
         ),
         CustomText(
           amount,
-          fontSize: emphasize ? 14 : 12,
+          fontSize: emphasize ? 14 : 13,
           fontWeight:
               amountFontWeight ??
               (emphasize ? FontWeight.w500 : FontWeight.w400),
@@ -316,100 +296,22 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
     final paymentStatus = booking.paymentStatus ?? '';
     final statusColors = _statusColors(context, paymentStatus);
 
-    return CustomContainer(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      color: context.colors.surfacePrimary,
-      borderRadius: 12,
+    return BdSection(
+      icon: Icons.receipt_long_outlined,
+      title: bdText(context, 'bdInvoiceDetails'),
+      onHeaderTap: () => setState(() => _expanded = !_expanded),
+      trailing: Icon(
+        _expanded
+            ? Icons.keyboard_arrow_up_rounded
+            : Icons.keyboard_arrow_down_rounded,
+        size: 26,
+        color: context.colors.iconPrimary,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          CustomInkWellContainer(
-            showRippleEffect: false,
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: _expanded
-                      ? CustomText(
-                          'billDetails'.translate(context: context),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: context.colors.textPrimary,
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            CustomText(
-                              '${'totalAmount'.translate(context: context)} : ${(booking.finalTotal ?? '0').priceFormat(context, currencySymbol: booking.currencySymbol, decimalPlaces: booking.currencyDecimalPlaces)}',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: context.colors.textPrimary,
-                            ),
-                            const CustomSizedBox(height: 4),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: CustomText(
-                                    '${'paymentMode'.translate(context: context)} : ${_paymentMethodLabel(context, booking.paymentMethod)}',
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w400,
-                                    color: context.colors.textSecondary,
-                                    maxLines: 1,
-                                  ),
-                                ),
-                                const CustomSizedBox(width: 8),
-                                CustomContainer(
-                                  padding: const EdgeInsets.all(4),
-                                  color: statusColors.background,
-                                  borderRadius: 4,
-                                  child: CustomText(
-                                    paymentStatus.isEmpty
-                                        ? 'pending'.translate(context: context)
-                                        : paymentStatus.translate(
-                                            context: context,
-                                          ),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w400,
-                                    color: statusColors.text,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                ),
-                CustomContainer(
-                  padding: const EdgeInsets.all(8),
-                  color: context.colors.backgroundSecondary,
-                  borderRadius: 24,
-                  child: Icon(
-                    _expanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    size: 20,
-                    color: context.colors.iconPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
           if (_expanded) ...[
-            const CustomSizedBox(height: 12),
-            CustomSizedBox(
-              height: 1,
-              width: double.infinity,
-              child: DashedRect(
-                color: context.colors.borderDefault,
-                strokeWidth: 1,
-                gap: 4,
-              ),
-            ),
-            const CustomSizedBox(height: 12),
             if ((booking.additionalCharges ?? []).isNotEmpty) ...[
               ...booking.additionalCharges!.map(
                 (charge) => _buildLineItem(
@@ -455,7 +357,7 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
             else ...[
               _buildLineItem(
                 context,
-                label: 'subTotal'.translate(context: context),
+                label: bdText(context, 'bdServiceAmount'),
                 amount: (booking.baseTotal ?? '0').priceFormat(
                   context,
                   currencySymbol: booking.currencySymbol,
@@ -504,80 +406,71 @@ class _PriceBreakdownCardState extends State<PriceBreakdownCard> {
                 ),
             ],
             const CustomSizedBox(height: 8),
-            CustomSizedBox(
-              height: 1,
-              width: double.infinity,
-              child: DashedRect(
-                color: context.colors.borderDefault,
-                strokeWidth: 1,
-                gap: 4,
-              ),
-            ),
-            const CustomSizedBox(height: 8),
-            _buildLineItem(
-              context,
-              label: 'totalPaid'.translate(context: context),
-              amount: (booking.finalTotal ?? '0').priceFormat(
-                context,
-                currencySymbol: booking.currencySymbol,
-                decimalPlaces: booking.currencyDecimalPlaces,
-              ),
-              emphasize: true,
-              amountColor: context.colors.textBrand,
-              amountFontWeight: FontWeight.w600,
-            ),
-            const CustomSizedBox(height: 12),
-            CustomContainer(
-              padding: const EdgeInsets.all(8),
-              color: context.colors.backgroundSecondary,
-              borderRadius: 8,
-              child: Row(
-                children: [
-                  CustomSvgPicture(
-                    svgImage: _paymentIcon(booking.paymentMethod ?? ''),
-                    height: 36,
-                    width: 36,
-                    avoideResponsive: true,
-                  ),
-                  const CustomSizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CustomText(
-                          'paymentWith'.translate(context: context),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: context.colors.textTertiary,
-                        ),
-                        const CustomSizedBox(height: 4),
-                        CustomText(
-                          _paymentMethodLabel(context, booking.paymentMethod),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: context.colors.textPrimary,
-                        ),
-                      ],
-                    ),
-                  ),
-                  CustomContainer(
-                    padding: const EdgeInsets.all(8),
-                    color: statusColors.background,
-                    borderRadius: 8,
-                    child: CustomText(
-                      paymentStatus.isEmpty
-                          ? 'pending'.translate(context: context)
-                          : paymentStatus.translate(context: context),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: statusColors.text,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
+          CustomContainer(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            color: bdSoftBg(context),
+            borderRadius: 10,
+            child: Row(
+              children: [
+                Expanded(
+                  child: CustomText(
+                    bdText(context, 'bdTotalAmount'),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: context.colors.textPrimary,
+                  ),
+                ),
+                CustomText(
+                  (booking.finalTotal ?? '0').priceFormat(
+                    context,
+                    currencySymbol: booking.currencySymbol,
+                    decimalPlaces: booking.currencyDecimalPlaces,
+                  ),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: context.colors.textBrand,
+                ),
+              ],
+            ),
+          ),
+          const CustomSizedBox(height: 12),
+          Row(
+            children: [
+              Icon(
+                Icons.credit_card_outlined,
+                size: 18,
+                color: context.colors.iconSecondary,
+              ),
+              const CustomSizedBox(width: 8),
+              Expanded(
+                child: CustomText(
+                  '${bdText(context, 'bdPaymentMode')}: ${_paymentMethodLabel(context, booking.paymentMethod)}',
+                  fontSize: 13,
+                  maxLines: 2,
+                  color: context.colors.textPrimary,
+                ),
+              ),
+              const CustomSizedBox(width: 8),
+              CustomContainer(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                color: statusColors.background,
+                borderRadius: 8,
+                child: CustomText(
+                  paymentStatus.isEmpty
+                      ? 'pending'.translate(context: context)
+                      : paymentStatus.translate(context: context),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: statusColors.text,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

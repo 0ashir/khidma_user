@@ -1,3 +1,4 @@
+import 'package:e_demand/ui/screens/homeScreen/widgets/homeHeader.dart';
 import 'package:e_demand/cubits/chat/getBlockUserListCubit.dart';
 import 'package:e_demand/cubits/chat/unblockUserCubit.dart';
 import 'package:e_demand/ui/widgets/bottomsheets/layouts/confirmActionBottomSheet.dart';
@@ -116,7 +117,12 @@ class _BlockChatScreenState extends State<BlockChatScreen> {
                               spacing: 4,
                               children: [
                                 CustomText(
-                                  user.translatedProviderName ?? 'Unknown User',
+                                  user.translatedProviderName ??
+                                      homeText(
+                                        context,
+                                        'unknownUser',
+                                        'Unknown User',
+                                      ),
                                   color: context.colors.textPrimary,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,

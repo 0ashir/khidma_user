@@ -2,11 +2,12 @@ import 'package:e_demand/app/generalImports.dart';
 import 'package:e_demand/ui/widgets/animation/slide_animation.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import 'widgets/providerDetails/providerDetailsShimmer.dart';
 import 'widgets/providerDetails/providerGalleryTab.dart';
-import 'widgets/providerDetails/providerProfileCard.dart';
+import 'package:e_demand/ui/widgets/SliderPromoCode.dart';
+
+import 'widgets/services/providerServiceTile.dart';
 
 enum ProviderDetailsParamType { slug, id }
 
@@ -74,24 +75,12 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
 
   bool _showBackToTop = false;
 
-  double? calculatedWidth;
-
   final GlobalKey _providerMenuButtonKey = GlobalKey();
-  final GlobalKey _profileCardKey = GlobalKey();
-  double? _measuredCardHeight;
+  final Map<String, String> _categoryImages = {};
 
-  void _measureProfileCardHeight() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final double? renderedHeight =
-          _profileCardKey.currentContext?.size?.height;
-      if (renderedHeight != null &&
-          renderedHeight != _measuredCardHeight &&
-          renderedHeight > 0) {
-        setState(() => _measuredCardHeight = renderedHeight);
-      }
-    });
-  }
+  static const double _toolbarHeight = 64;
+  static const double _tabsHeight = 48;
+  static const double _filterRowHeight = 52;
 
   late final bool isTablet = ResponsiveHelper.isTablet(context);
 
@@ -169,19 +158,6 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
     );
   }
 
-  Widget _profileCard(
-    ProviderDetailsAndServiceFetchSuccess state,
-    List<Promocode> promocodeList,
-  ) {
-    _measureProfileCardHeight();
-    return ProviderProfileCard(
-      state: state,
-      promocodeList: promocodeList,
-      cardKey: _profileCardKey,
-      cardWidth: calculatedWidth,
-    );
-  }
-
   Widget _floatingCircleButton({
     required String icon,
     required VoidCallback onTap,
@@ -191,17 +167,134 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
       key: key,
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
-      child: Container(
+      child: Padding(
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: context.colors.backgroundPrimary,
-          shape: BoxShape.circle,
-        ),
         child: CustomSvgPicture(
           svgImage: icon,
           color: context.colors.textPrimary,
           height: 24,
           width: 24,
+        ),
+      ),
+    );
+  }
+
+  /// Logo, name (+ verified tick) and rating, as in the toolbar of the design.
+  Widget _providerTitle(Providers p) {
+    final String rating = p.ratings ?? '0.0';
+    final bool hasRating = (double.tryParse(rating) ?? 0) > 0;
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: context.colors.borderMuted),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: CustomCachedNetworkImage(
+            networkImageUrl: p.image ?? '',
+            width: 44,
+            height: 44,
+            fit: BoxFit.cover,
+            avoideResponsive: true,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: CustomText(
+                      p.translatedCompanyName ?? p.companyName ?? '',
+                      maxLines: 1,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: context.colors.textPrimary,
+                    ),
+                  ),
+                  if (p.isVerified == true) ...[
+                    const SizedBox(width: 4),
+                    CustomSvgPicture(
+                      avoideResponsive: true,
+                      svgImage: AppAssets.verified,
+                      height: 16,
+                      width: 16,
+                      color: context.colors.iconBrand,
+                    ),
+                  ],
+                ],
+              ),
+              if (hasRating)
+                GestureDetector(
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    reviewScreen,
+                    arguments: {'providerDetails': p},
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.star_rounded, size: 17, color: Color(0xFFFFB300)),
+                      const SizedBox(width: 2),
+                      CustomText(
+                        (double.tryParse(rating) ?? 0).toStringAsFixed(1),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: context.colors.textPrimary,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: CustomText(
+                          '(${pdText(context, 'pdReviewsCount', {'n': p.numberOfRatings ?? '0'})})',
+                          maxLines: 1,
+                          fontSize: 12,
+                          color: context.colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _chatButton(Providers p) {
+    if (p.isPreBookingChatAllowed != "1" || HiveRepository.getUserToken == '') {
+      return const SizedBox.shrink();
+    }
+    return CustomInkWellContainer(
+      borderRadius: BorderRadius.circular(999),
+      onTap: () => Navigator.pushNamed(
+        context,
+        chatMessages,
+        arguments: {
+          "chatUser": ChatUser(
+            id: p.providerId ?? "",
+            name: p.translatedCompanyName.toString(),
+            translatedName: p.translatedCompanyName.toString(),
+            chatUserType: ChatUserType.providerEnquiry,
+            partnerId: p.providerId ?? "",
+            unReadChats: 0,
+            profile: p.image,
+          ),
+        },
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: CustomSvgPicture(
+          svgImage: AppAssets.chat,
+          color: context.colors.textPrimary,
+          avoideResponsive: true,
+          height: 22,
+          width: 22,
         ),
       ),
     );
@@ -295,6 +388,9 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
       if (id != null && name != null && name.isNotEmpty) {
         _translatedCategoryNames[id] = name;
       }
+      if (id != null && (category.image ?? '').isNotEmpty) {
+        _categoryImages[id] = category.image!;
+      }
       for (final child
           in category.subCategories ?? const <AllCategoryModel>[]) {
         visit(child);
@@ -305,120 +401,179 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
     if (mounted) setState(() {});
   }
 
+  Widget _allServicesCard(bool selected) {
+    final Color brand = context.colors.backgroundBrand;
+    return Container(
+      width: 74,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [brand, Color.lerp(brand, Colors.black, 0.2)!],
+        ),
+        border: Border.all(
+          color: selected ? brand : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.grid_view_rounded, color: Colors.white, size: 26),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              pdText(context, 'pdAllServices'),
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                height: 1.15,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryCard(AllCategoryModel category, bool selected) {
+    return Container(
+      width: 74,
+      decoration: BoxDecoration(
+        color: context.colors.backgroundPrimary,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: selected
+              ? context.colors.backgroundBrand
+              : context.colors.borderMuted,
+          width: selected ? 2 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          CustomCachedNetworkImage(
+            networkImageUrl: category.image ?? '',
+            height: 54,
+            width: 74,
+            fit: BoxFit.cover,
+            avoideResponsive: true,
+          ),
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: CustomText(
+                  category.translated_name ?? category.name ?? '',
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: selected
+                      ? context.colors.textBrand
+                      : context.colors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "Categories" title with "View All", then All Services + the provider's subcategories.
   Widget _providerSubcategoryBar(BuildContext context) {
     return FutureBuilder<List<AllCategoryModel>>(
       future: _providerCategoriesFuture,
       builder: (context, snapshot) {
         final subcategories = _offeredSubcategories(snapshot.data ?? const []);
-        return SizedBox(
-          height: 104.rh(context),
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(
-              horizontal: 16.rw(context),
-              vertical: 6,
-            ),
-            itemCount: subcategories.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final isAll = index == 0;
-              final category = isAll ? null : subcategories[index - 1];
-              final selected = isAll
-                  ? _selectedCategoryId == null
-                  : _selectedCategoryId == category?.id;
-              return InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: isAll
-                    ? () {
-                        if (_selectedCategoryId != null) _clearCategoryFilter();
-                      }
-                    : () => _selectProfileSubcategory(category!),
-                child: Container(
-                  width: 82.rw(context),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? context.colors.backgroundBrandSubtle
-                        : context.colors.backgroundPrimary,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: selected
-                          ? context.colors.backgroundBrand
-                          : context.colors.borderMuted,
-                      width: selected ? 1.5 : 1,
+        return Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: CustomText(
+                        'categories'.translate(context: context),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: context.colors.textPrimary,
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: isAll
-                        ? MainAxisAlignment.center
-                        : MainAxisAlignment.start,
-                    children: [
-                      if (isAll)
-                        SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: List.generate(
-                              2,
-                              (_) => Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceEvenly,
-                                children: List.generate(
-                                  2,
-                                  (_) => Container(
-                                    width: 14,
-                                    height: 14,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(
-                                        color: context.colors.textBrand,
-                                        width: 2.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                    CustomInkWellContainer(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: _showCategoriesBottomSheet,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CustomText(
+                              'viewAll'.translate(context: context),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: context.colors.textBrand,
                             ),
-                          ),
-                        )
-                      else
-                        ClipRRect(
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(13),
-                            topRight: Radius.circular(13),
-                          ),
-                          child: CustomCachedNetworkImage(
-                            networkImageUrl: category?.image ?? '',
-                            height: 60,
-                            width: 82.rw(context),
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      const SizedBox(height: 2),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: CustomText(
-                          isAll
-                              ? 'all'.translate(context: context)
-                              : category?.translated_name ??
-                                    category?.name ??
-                                    '',
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          fontSize: 11,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                          color: selected
-                              ? context.colors.textBrand
-                              : context.colors.textPrimary,
+                            const SizedBox(width: 4),
+                            Icon(
+                              Directionality.of(context).name == 'rtl'
+                                  ? Icons.arrow_back_rounded
+                                  : Icons.arrow_forward_rounded,
+                              size: 18,
+                              color: context.colors.textBrand,
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              );
-            },
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 86,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: subcategories.length + 1,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final isAll = index == 0;
+                    final category = isAll ? null : subcategories[index - 1];
+                    final selected = isAll
+                        ? _selectedCategoryId == null
+                        : _selectedCategoryId == category?.id;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: isAll
+                          ? () {
+                              if (_selectedCategoryId != null) _clearCategoryFilter();
+                            }
+                          : () => _selectProfileSubcategory(category!),
+                      child: isAll
+                          ? _allServicesCard(selected)
+                          : _categoryCard(category!, selected),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -471,50 +626,6 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
       type: widget.type,
       filter: null,
       categoryId: _selectedCategoryId,
-    );
-  }
-
-  Widget _categoriesButton(BuildContext context) {
-    return CustomInkWellContainer(
-      onTap: _showCategoriesBottomSheet,
-      child: Container(
-        padding: const EdgeInsetsDirectional.only(
-          top: 12,
-          bottom: 12,
-          start: 12,
-          end: 16,
-        ),
-        decoration: BoxDecoration(
-          color: context.colors.backgroundInverse,
-          borderRadius: BorderRadius.circular(UiUtils.borderRadiusOf12),
-          boxShadow: [
-            BoxShadow(
-              color: context.colors.overlayFooterShadow,
-              blurRadius: 32,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            CustomSvgPicture(
-              avoideResponsive: true,
-              svgImage: AppAssets.squaresFour,
-              height: 24,
-              width: 24,
-              color: context.colors.iconInverse,
-            ),
-            CustomText(
-              'categories'.translate(context: context),
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: context.colors.textInverseDark,
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -665,45 +776,55 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
     });
   }
 
+  // Same pill style as the Services tab category chips.
   Widget _quickFilterChip({
-    String? icon,
+    Widget? leading,
     required String label,
     VoidCallback? onTap,
     bool isSelected = false,
   }) {
+    final Color brand = context.colors.backgroundBrand;
     return CustomInkWellContainer(
-      borderRadius: BorderRadius.circular(UiUtils.borderRadiusOf12),
+      borderRadius: BorderRadius.circular(100),
       onTap: onTap,
-      child: CustomContainer(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        color: isSelected
-            ? context.colors.backgroundBrandSubtle
-            : context.colors.backgroundSecondary,
-        borderRadius: UiUtils.borderRadiusOf12,
-        border: isSelected
-            ? Border.all(color: context.colors.backgroundBrand, width: 1)
-            : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 34,
+        padding: EdgeInsets.symmetric(horizontal: isSelected ? 14 : 11),
+        decoration: BoxDecoration(
+          color: isSelected ? brand : context.colors.backgroundPrimary,
+          borderRadius: BorderRadius.circular(100),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? brand.withValues(alpha: 0.25)
+                  : Colors.black.withValues(alpha: 0.12),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (icon != null) ...[
-              CustomSvgPicture(
-                avoideResponsive: true,
-                svgImage: icon,
-                height: 20,
-                width: 20,
-                color: isSelected
-                    ? context.colors.textBrand
-                    : context.colors.textPrimary,
-              ),
-              const CustomSizedBox(width: 8),
+            if (leading != null) ...[
+              isSelected
+                  ? ColorFiltered(
+                      colorFilter: ColorFilter.mode(
+                        context.colors.iconInverse,
+                        BlendMode.srcIn,
+                      ),
+                      child: leading,
+                    )
+                  : leading,
+              const SizedBox(width: 5),
             ],
             CustomText(
               label,
-              fontSize: 14,
-              fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
               color: isSelected
-                  ? context.colors.textBrand
+                  ? context.colors.iconInverse
                   : context.colors.textPrimary,
             ),
           ],
@@ -767,31 +888,30 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
 
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: context.colors.backgroundPrimary,
-        boxShadow: [
-          BoxShadow(
-            color: context.colors.overlayHeaderShadow,
-            blurRadius: 16,
-            spreadRadius: 0,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      height: _filterRowHeight,
+      color: context.colors.backgroundPrimary,
+      alignment: Alignment.center,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
           children: [
             _quickFilterChip(
-              icon: AppAssets.sortFilter,
+              leading: CustomSvgPicture(
+                avoideResponsive: true,
+                svgImage: AppAssets.sortFilter,
+                height: 16,
+                width: 16,
+                color: context.colors.textPrimary,
+              ),
               label: "filter".translate(context: context),
               isSelected: isFilterActive,
               onTap: _showFilterBottomSheet,
             ),
-            const CustomSizedBox(width: 8),
+            const CustomSizedBox(width: 6),
             _quickFilterChip(
+              leading: const Icon(Icons.star_rounded, size: 17, color: Color(0xFFFFB300)),
               label: "topRated".translate(context: context),
               isSelected: isTopRated,
               onTap: () {
@@ -818,14 +938,16 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                     );
               },
             ),
-            const CustomSizedBox(width: 8),
+            const CustomSizedBox(width: 6),
             _quickFilterChip(
+              leading: Icon(Icons.home_outlined, size: 17, color: context.colors.iconBrand),
               label: "doorstep".translate(context: context),
               isSelected: isDoorstep,
               onTap: () => _toggleServiceMode(ServiceModeFilter.atDoorstep),
             ),
-            const CustomSizedBox(width: 8),
+            const CustomSizedBox(width: 6),
             _quickFilterChip(
+              leading: Icon(Icons.credit_card_rounded, size: 17, color: context.colors.iconBrand),
               label: "payLater".translate(context: context),
               isSelected: isPayLater,
               onTap: _togglePayLater,
@@ -846,8 +968,6 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
 
   @override
   Widget build(final BuildContext context) {
-    calculatedWidth = context.screenWidth - 16;
-
     super.build(context);
     return AnnotatedSafeArea(
       isAnnotated: true,
@@ -902,9 +1022,6 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                               return categories;
                             });
                       }
-                      final double appbarimageContainerHight =
-                          context.screenHeight.rh(context) * 0.27;
-                      final double providerContainerHight = 200.rh(context);
                       final GetAllPromocodesState promocodeState = context
                           .watch<GetAllPromocodesCubit>()
                           .state;
@@ -912,23 +1029,10 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                           promocodeState is GetAllPromocodesFetchSuccess
                           ? promocodeState.promocodeList
                           : <Promocode>[];
-                      final double promocodeHight = promocodeList.length == 1
-                          ? 100.rh(context)
-                          : promocodeList.isNotEmpty
-                          ? 120.rh(context)
-                          : 10.rh(context);
-                      final bool hasPromoCode = promocodeList.isNotEmpty;
-                      final double scrollThreshold = hasPromoCode
-                          ? 250.rs(context)
-                          : 150.rs(context);
-                      final double cardTotalHeight =
-                          _measuredCardHeight ??
-                          (hasPromoCode
-                              ? providerContainerHight +
-                                    24.rh(context) +
-                                    promocodeHight
-                              : providerContainerHight);
-                      final double cardOverlapAmount = 45.rh(context);
+                      final double bottomHeight =
+                          _tabsHeight +
+                          (selectedIndex == 0 ? _filterRowHeight : 0);
+                      final Providers provider = state.providerDetails;
 
                       final CartState cartState = context
                           .watch<CartCubit>()
@@ -942,8 +1046,6 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                           (cartState.cartData.cartDetails ?? []).isNotEmpty &&
                           cartState.cartData.providerId !=
                               widget.providerIDOrSlug;
-                      const double cartBarHeight =
-                          kBottomNavigationBarHeight * 1.3;
 
                       return Stack(
                         children: [
@@ -955,263 +1057,135 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                                   final BuildContext context,
                                   final bool innerBoxIsScrolled,
                                 ) => <Widget>[
-                                  SliverLayoutBuilder(
-                                    builder: (context, constraints) {
-                                      final bool isCollapsed =
-                                          constraints.scrollOffset >=
-                                          scrollThreshold;
-                                      return SliverAppBar(
-                                        title: isCollapsed
-                                            ? CustomText(
-                                                state
-                                                    .providerDetails
-                                                    .translatedCompanyName!,
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w500,
-                                                color:
-                                                    context.colors.textPrimary,
-                                              )
-                                            : const SizedBox.shrink(),
-                                        leading: Padding(
-                                          padding:
-                                              const EdgeInsetsDirectional.all(
-                                                10,
-                                              ),
-                                          child: _floatingCircleButton(
-                                            icon:
-                                                Directionality.of(
-                                                  context,
-                                                ).toString().contains(
-                                                  TextDirection.RTL.value
-                                                      .toLowerCase(),
-                                                )
-                                                ? AppAssets.rightArrow
-                                                : AppAssets.leftArrow,
-                                            onTap: () {
-                                              Navigator.pop(context);
+                                  SliverAppBar(
+                                    pinned: true,
+                                    elevation: 0,
+                                    scrolledUnderElevation: 0,
+                                    toolbarHeight: _toolbarHeight,
+                                    backgroundColor:
+                                        context.colors.backgroundPrimary,
+                                    surfaceTintColor:
+                                        context.colors.backgroundPrimary,
+                                    systemOverlayStyle:
+                                        const SystemUiOverlayStyle(
+                                          statusBarColor: Colors.transparent,
+                                        ),
+                                    titleSpacing: 0,
+                                    leading: IconButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      icon: Icon( Directionality.of(context).name == 'rtl'
+                                            ? Icons.arrow_forward_rounded
+                                            : Icons.arrow_back_rounded,
+                                        color: context.colors.textPrimary,
+                                      ),
+                                    ),
+                                    title: _providerTitle(provider),
+                                    actions: [
+                                      _chatButton(provider),
+                                      _floatingCircleButton(
+                                        icon: AppAssets.search,
+                                        onTap: () {
+                                          Navigator.pushNamed(
+                                            context,
+                                            providerServiceSearchScreen,
+                                            arguments: {
+                                              'providerId':
+                                                  provider.providerId ?? "0",
+                                              'type': widget.type,
+                                              'isProviderAvailableAtLocation':
+                                                  provider
+                                                      .isAvailableAtLocation ??
+                                                  '1',
+                                              'searchCubit': context
+                                                  .read<
+                                                    SearchProviderServicesCubit
+                                                  >(),
                                             },
-                                          ),
+                                          );
+                                        },
+                                      ),
+                                      _floatingCircleButton(
+                                        key: _providerMenuButtonKey,
+                                        icon: AppAssets.menu,
+                                        onTap: () => _showProviderMenu(
+                                          providerDetails: provider,
                                         ),
-                                        bottom: PreferredSize(
-                                          preferredSize: Size(
-                                            double.infinity,
-                                            48.rh(context) +
-                                                (selectedIndex == 0
-                                                    ? 48.rh(context)
-                                                    : 0),
-                                          ),
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: context
-                                                  .colors
-                                                  .backgroundPrimary,
-                                            ),
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                SlideAnimationScope(
-                                                  builder:
-                                                      (
-                                                        context,
-                                                        controller,
-                                                      ) => SlideAnimation(
-                                                        position: 0,
-                                                        itemCount: 1,
-                                                        slideDirection:
-                                                            SlideDirection
-                                                                .fromBottom,
-                                                        animationController:
-                                                            controller,
-                                                        child: TopRoundedUnderlineTabBar(
-                                                          border: Border(
-                                                            bottom: BorderSide(
-                                                              color: context
-                                                                  .colors
-                                                                  .borderMuted,
-                                                              width: 1.5,
-                                                            ),
-                                                          ),
-                                                          controller:
-                                                              _tabController,
-                                                          labelPadding:
-                                                              const EdgeInsets.symmetric(
-                                                                horizontal: 8,
-                                                              ),
-                                                          tabs: tabLabels
-                                                              .map(
-                                                                (e) => Text(
-                                                                  e.translate(
-                                                                    context:
-                                                                        context,
-                                                                  ),
-                                                                ),
-                                                              )
-                                                              .toList(),
+                                      ),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    bottom: PreferredSize(
+                                      preferredSize: Size(
+                                        double.infinity,
+                                        bottomHeight,
+                                      ),
+                                      child: Container(
+                                        color: context.colors.backgroundPrimary,
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            SizedBox(
+                                              height: _tabsHeight,
+                                              child: TopRoundedUnderlineTabBar(
+                                                border: Border(
+                                                  bottom: BorderSide(
+                                                    color: context
+                                                        .colors
+                                                        .borderMuted,
+                                                    width: 1,
+                                                  ),
+                                                ),
+                                                controller: _tabController,
+                                                labelPadding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                    ),
+                                                tabs: tabLabels
+                                                    .map(
+                                                      (e) => Text(
+                                                        e.translate(
+                                                          context: context,
                                                         ),
                                                       ),
-                                                ),
-                                                if (selectedIndex == 0)
-                                                  _quickFilterRow(),
-                                              ],
+                                                    )
+                                                    .toList(),
+                                              ),
                                             ),
-                                          ),
-                                        ),
-                                        systemOverlayStyle:
-                                            const SystemUiOverlayStyle(
-                                              statusBarColor:
-                                                  Colors.transparent,
-                                            ),
-                                        pinned: true,
-                                        elevation: 0,
-                                        surfaceTintColor:
-                                            context.colors.backgroundPrimary,
-                                        expandedHeight:
-                                            appbarimageContainerHight +
-                                            (cardTotalHeight -
-                                                cardOverlapAmount) +
-                                            112.rh(context) +
-                                            // Card -> tabs gap (+ room for the filter
-                                            // row on the services tab). Tablet uses
-                                            // unscaled values that land the tabs ~8
-                                            // below the card, matching the 8 between
-                                            // tabs and services.
-                                            (isTablet
-                                                ? (selectedIndex == 0 ? 82 : 24)
-                                                : 28.rh(context) +
-                                                      (selectedIndex == 0
-                                                          ? 48.rh(context)
-                                                          : 0)),
-                                        backgroundColor: isCollapsed
-                                            ? context.colors.backgroundPrimary
-                                            : context
-                                                  .colors
-                                                  .backgroundSecondary,
-                                        actions: [
-                                          Padding(
-                                            padding:
-                                                const EdgeInsetsDirectional.only(
-                                                  end: 16,
-                                                  top: 10,
-                                                  bottom: 10,
-                                                ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                _floatingCircleButton(
-                                                  icon: AppAssets.search,
-                                                  onTap: () {
-                                                    Navigator.pushNamed(
-                                                      context,
-                                                      providerServiceSearchScreen,
-                                                      arguments: {
-                                                        'providerId':
-                                                            state
-                                                                .providerDetails
-                                                                .providerId ??
-                                                            "0",
-                                                        'type': widget.type,
-                                                        'isProviderAvailableAtLocation':
-                                                            state
-                                                                .providerDetails
-                                                                .isAvailableAtLocation ??
-                                                            '1',
-                                                        'searchCubit': context
-                                                            .read<
-                                                              SearchProviderServicesCubit
-                                                            >(),
-                                                      },
-                                                    );
-                                                  },
-                                                ),
-                                                const CustomSizedBox(width: 12),
-                                                _floatingCircleButton(
-                                                  key: _providerMenuButtonKey,
-                                                  icon: AppAssets.menu,
-                                                  onTap: () =>
-                                                      _showProviderMenu(
-                                                        providerDetails: state
-                                                            .providerDetails,
-                                                      ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                        flexibleSpace: FlexibleSpaceBar(
-                                          collapseMode: CollapseMode.pin,
-                                          stretchModes: const [
-                                            StretchMode.zoomBackground,
+                                            if (selectedIndex == 0)
+                                              _quickFilterRow(),
                                           ],
-                                          background: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              CustomSizedBox(
-                                                height:
-                                                    appbarimageContainerHight +
-                                                    (cardTotalHeight -
-                                                        cardOverlapAmount),
-                                                width: double.maxFinite,
-                                                child: Stack(
-                                                  alignment:
-                                                      Alignment.topCenter,
-                                                  children: [
-                                                    Container(
-                                                      width:
-                                                          context.screenWidth,
-                                                      height:
-                                                          appbarimageContainerHight,
-                                                      decoration: BoxDecoration(
-                                                        borderRadius:
-                                                            const BorderRadius.vertical(
-                                                              bottom:
-                                                                  Radius.circular(
-                                                                    16,
-                                                                  ),
-                                                            ),
-                                                        border: Border(
-                                                          bottom: BorderSide(
-                                                            width: 1.5,
-                                                            color: context
-                                                                .colors
-                                                                .borderMuted,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      child: ClipRRect(
-                                                        borderRadius:
-                                                            const BorderRadius.vertical(
-                                                              bottom:
-                                                                  Radius.circular(
-                                                                    16,
-                                                                  ),
-                                                            ),
-                                                        child: CustomCachedNetworkImage(
-                                                          networkImageUrl: state
-                                                              .providerDetails
-                                                              .bannerImage!,
-                                                          fit: BoxFit.cover,
-                                                        ),
-                                                      ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (selectedIndex == 0)
+                                    SliverToBoxAdapter(
+                                      child: Container(
+                                        color: context.colors.backgroundPrimary,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            if (promocodeList.isNotEmpty)
+                                              Padding(
+                                                padding:
+                                                    const EdgeInsets.fromLTRB(
+                                                      16,
+                                                      12,
+                                                      16,
+                                                      0,
                                                     ),
-                                                    Align(
-                                                      alignment: Alignment
-                                                          .bottomCenter,
-                                                      child: _profileCard(
-                                                        state,
-                                                        promocodeList,
-                                                      ),
-                                                    ),
-                                                  ],
+                                                child: SliderPromocode(
+                                                  height: 50.rh(context),
+                                                  promocode: promocodeList,
+                                                  calculatedWidth:
+                                                      context.screenWidth - 32,
                                                 ),
                                               ),
-                                              const SizedBox(height: 8),
-                                              _providerSubcategoryBar(context),
-                                            ],
-                                          ),
+                                            _providerSubcategoryBar(context),
+                                          ],
                                         ),
-                                      );
-                                    },
-                                  ),
+                                      ),
+                                    ),
                                 ],
                             body: TabBarView(
                               controller: _tabController,
@@ -1229,6 +1203,7 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                                   selectedCategoryName: _selectedCategoryName,
                                   translatedCategoryNames:
                                       _translatedCategoryNames,
+                                  categoryImages: _categoryImages,
                                   onClearCategoryFilter: _clearCategoryFilter,
                                   filter: _serviceFilter,
                                   onClearFilter: _clearServiceFilter,
@@ -1300,29 +1275,15 @@ class _ProviderDetailsScreenState extends State<ProviderDetailsScreen>
                                 providerID: state.providerDetails.providerId,
                               ),
                             ),
-                          if (selectedIndex == 0)
-                            PositionedDirectional(
-                              start: 0,
-                              end: 0,
-                              bottom:
-                                  MediaQuery.viewPaddingOf(context).bottom +
-                                  16.rh(context) +
-                                  ((showsAddToCartBar ||
-                                          showsOtherProviderCartBar)
-                                      ? cartBarHeight
-                                      : 0),
-                              child: Center(child: _categoriesButton(context)),
-                            ),
                           if (_showBackToTop && selectedIndex == 0)
                             PositionedDirectional(
                               start: 0,
                               end: 0,
                               top:
                                   MediaQuery.paddingOf(context).top +
-                                  kToolbarHeight +
-                                  48.rh(context) +
-                                  48.rh(context) +
-                                  8.rh(context),
+                                  _toolbarHeight +
+                                  bottomHeight +
+                                  8,
                               child: Center(child: _backToTopButton(context)),
                             ),
                         ],

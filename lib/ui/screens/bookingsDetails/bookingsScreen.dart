@@ -15,22 +15,18 @@ class BookingsScreen extends StatefulWidget {
 class BookingsScreenState extends State<BookingsScreen>
     with TickerProviderStateMixin, AutomaticKeepAliveClientMixin {
   late TabController _bookingTypeTabController;
-  String? _selectedStatus;
 
   bool get isCustomBooking => _bookingTypeTabController.index == 1;
 
-  static const List<(String labelKey, String? status)> _quickFilters = [
-    ('all', null),
-    ('awaiting', 'awaiting'),
-    ('confirmed', 'confirmed'),
-    ('onTheWay', 'on_the_way'),
-    ('arrived', 'arrived'),
-    ('started', 'started'),
-    ('cancelled', 'cancelled'),
-    ('rescheduled', 'rescheduled'),
-    ('completed', 'completed'),
-    ('booking_ended', 'booking_ended'),
+  /// Filter chips: they pick which group of the list is shown.
+  static const List<(String key, IconData icon)> _quickFilters = [
+    ('all', Icons.grid_view_rounded),
+    ('upcoming', Icons.calendar_today_outlined),
+    ('ongoing', Icons.sync_rounded),
+    ('completed', Icons.check_circle_outline_rounded),
+    ('cancelled', Icons.cancel_outlined),
   ];
+  String _bucket = 'all';
 
   void fetchBookingDetails() {
     final AuthenticationState authStatus = context
@@ -41,7 +37,7 @@ class BookingsScreenState extends State<BookingsScreen>
     Future.delayed(Duration.zero).then((final value) {
       if (!mounted) return;
       context.read<BookingCubit>().fetchAllBookings(
-        status: _selectedStatus,
+        status: null,
         customRequestOrder: isCustomBooking ? "1" : '0',
       );
     });
@@ -70,29 +66,175 @@ class BookingsScreenState extends State<BookingsScreen>
     super.dispose();
   }
 
-  Widget _buildBookingTypeTabs() => TopRoundedUnderlineTabBar(
-    controller: _bookingTypeTabController,
-    border: Border(
-      bottom: BorderSide(color: context.colors.borderMuted, width: 1.5),
+  Widget _buildTitleRow() => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 12, 0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CustomText(
+                "myBookings".translate(context: context),
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: context.colors.textPrimary,
+              ),
+              const CustomSizedBox(height: 2),
+              CustomText(
+                bkText(context, 'bkSubtitle'),
+                fontSize: 13,
+                color: context.colors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+        if (HiveRepository.getUserToken != '')
+          CustomInkWellContainer(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => Navigator.pushNamed(context, notificationRoute),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: context.colors.surfacePrimary,
+                shape: BoxShape.circle,
+                border: Border.all(color: context.colors.borderDefault),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.colors.overlayHeaderShadow,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.notifications_none_rounded,
+                size: 24,
+                color: context.colors.iconPrimary,
+              ),
+            ),
+          ),
+      ],
     ),
-    tabs: [
-      Text('defaultBooking'.translate(context: context)),
-      Text('customBooking'.translate(context: context)),
-    ],
   );
 
-  Widget _buildQuickFilterRow() => CategoryQuickFilterRow(
-    chips: [
-      for (final filter in _quickFilters)
-        CategoryQuickFilterChip(
-          label: filter.$1.translate(context: context),
-          isSelected: _selectedStatus == filter.$2,
-          onTap: () {
-            setState(() => _selectedStatus = filter.$2);
-            fetchBookingDetails();
-          },
+  Widget _segment(final int index, final String label) {
+    final bool selected = _bookingTypeTabController.index == index;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (selected) return;
+          _bookingTypeTabController.index = index;
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected
+                ? context.colors.backgroundBrand
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: CustomText(
+            label,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            maxLines: 1,
+            color: selected
+                ? context.colors.textInverseLight
+                : context.colors.textPrimary,
+          ),
         ),
-    ],
+      ),
+    );
+  }
+
+  Widget _buildBookingTypeTabs() => Container(
+    margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: context.colors.surfacePrimary,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: context.colors.borderDefault),
+    ),
+    child: Row(
+      children: [
+        _segment(0, bkText(context, 'bkGeneral')),
+        const SizedBox(width: 4),
+        _segment(1, 'customBooking'.translate(context: context)),
+      ],
+    ),
+  );
+
+  // Same pill style as the Services tab category chips.
+  Widget _filterChip(final String key, final IconData icon) {
+    final bool selected = _bucket == key;
+    final Color brand = context.colors.backgroundBrand;
+    return CustomInkWellContainer(
+      borderRadius: BorderRadius.circular(100),
+      onTap: () => setState(() => _bucket = key),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 34,
+        padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 11),
+        decoration: BoxDecoration(
+          color: selected ? brand : context.colors.backgroundPrimary,
+          borderRadius: BorderRadius.circular(100),
+          boxShadow: [
+            BoxShadow(
+              color: selected
+                  ? brand.withValues(alpha: 0.25)
+                  : Colors.black.withValues(alpha: 0.12),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 17,
+              color: selected
+                  ? context.colors.iconInverse
+                  : key == 'completed'
+                  ? context.colors.textSuccess
+                  : key == 'cancelled'
+                  ? context.colors.textError
+                  : context.colors.iconBrand,
+            ),
+            const SizedBox(width: 5),
+            CustomText(
+              bkText(context, 'bk_$key'),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: selected
+                  ? context.colors.iconInverse
+                  : context.colors.textPrimary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickFilterRow() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    clipBehavior: Clip.none,
+    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+    child: Row(
+      children: [
+        for (int i = 0; i < _quickFilters.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          _filterChip(_quickFilters[i].$1, _quickFilters[i].$2),
+        ],
+      ],
+    ),
   );
 
   @override
@@ -104,14 +246,19 @@ class BookingsScreenState extends State<BookingsScreen>
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: UiUtils.getSystemUiOverlayStyle(context: context),
         child: Scaffold(
-          appBar: UiUtils.getSimpleAppBar(
-            context: context,
-            title: "myBookings".translate(context: context),
-            isLeadingIconEnable: false,
-            bottom: PreferredSize(
-              preferredSize: Size.fromHeight(117.rh(context)),
+          appBar: PreferredSize(
+            preferredSize: Size.fromHeight(
+              200 + MediaQuery.paddingOf(context).top,
+            ),
+            child: SafeArea(
+              bottom: false,
               child: Column(
-                children: [_buildBookingTypeTabs(), _buildQuickFilterRow()],
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildTitleRow(),
+                  _buildBookingTypeTabs(),
+                  _buildQuickFilterRow(),
+                ],
               ),
             ),
           ),
@@ -158,6 +305,7 @@ class BookingsScreenState extends State<BookingsScreen>
                   : BookingsList(
                       onRefresh: fetchBookingDetails,
                       isCustomBooking: isCustomBooking,
+                      bucket: _bucket,
                     );
             },
           ),

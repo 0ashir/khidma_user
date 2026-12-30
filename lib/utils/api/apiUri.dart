@@ -66,6 +66,7 @@ class ApiUrl {
   static String resendOTP = "${baseUrl}resend_otp";
   static String getCategoryHierarchical =
       "${baseUrl}get_categories_hierarchical";
+  static String getServiceGroups = "${baseUrl}get_service_groups";
   static String getCountryCodes = "${baseUrl}get_country_codes";
 
   // Password authentication endpoints

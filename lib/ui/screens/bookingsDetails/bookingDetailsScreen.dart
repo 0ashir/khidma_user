@@ -1,10 +1,13 @@
 import 'package:e_demand/app/generalImports.dart';
 import 'package:e_demand/cubits/bookingCubits/fetchBookingDetailsCubit.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/widgets/suggestedTimeCard.dart';
+import 'package:e_demand/utils/ratingPrompt.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/paymentGatewayManager.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/widgets/bookingActionBar.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/rateReviewsScreen.dart';
 import 'package:e_demand/ui/screens/bookingsDetails/widgets/notesWidget.dart';
+import 'package:e_demand/ui/screens/bookingsDetails/widgets/bookingDetailSection.dart';
+import 'package:e_demand/ui/screens/bookingsDetails/widgets/bookingRouteMapCard.dart';
 import 'package:e_demand/ui/screens/checkout/widgets/paymentMethodSelector.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -236,17 +239,64 @@ class _BookingDetailsState extends State<BookingDetails> {
   }
 
   @override
-  Widget build(final BuildContext context) => AnnotatedSafeArea(
+  Widget build(final BuildContext context) {
+    RatingPrompt.maybeAsk(
+      bookingId: _bookingDetails?.id,
+      status: _bookingDetails?.status,
+    );
+    return AnnotatedSafeArea(
     isAnnotated: true,
     applyBottomInset: false,
     child: Scaffold(
       appBar: UiUtils.getSimpleAppBar(
         context: context,
-        title: 'bookingDetails'.translate(context: context),
+        centerTitle: true,
+        elevation: 0,
+        titleWidget: _buildHeaderTitle(),
+        actions: const [SizedBox(width: 56)],
       ),
       body: _buildBody(),
     ),
   );
+  }
+
+  /// "Booking Details" with "Booking #id" and the status under it.
+  Widget _buildHeaderTitle() {
+    final BookingDetailModel? booking = _bookingDetails;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CustomText(
+          'bookingDetails'.translate(context: context),
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          color: context.colors.textPrimary,
+        ),
+        if ((booking?.id ?? widget.bookingId ?? '').isNotEmpty) ...[
+          const CustomSizedBox(height: 2),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CustomText(
+                bdText(context, 'bdBookingNo', {
+                  'id': booking?.id ?? widget.bookingId ?? '',
+                }),
+                fontSize: 13,
+                color: context.colors.textSecondary,
+              ),
+              if ((booking?.status ?? '').isNotEmpty) ...[
+                const CustomSizedBox(width: 6),
+                Transform.scale(
+                  scale: 0.85,
+                  child: BookingStatusChip(status: booking!.status!),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 
   Widget _buildBody() {
     return BlocListener<ChangeBookingStatusCubit, ChangeBookingStatusState>(
@@ -281,6 +331,7 @@ class _BookingDetailsState extends State<BookingDetails> {
           _bookingDetails = state.booking;
           _initializePaymentMethods();
           getPaymentGatewayDetails();
+          setState(() {});
         }
       },
       builder: (context, state) {
@@ -369,11 +420,19 @@ class _BookingDetailsState extends State<BookingDetails> {
 
   Widget _buildCardStackBookingContent() {
     final booking = _bookingDetails!;
+    const Widget gap = CustomSizedBox(height: 14);
     return Padding(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (canTrackOrder) ...[
+            _buildTrackOrderMiniMap(),
+            gap,
+          ] else if (BookingRouteMapCard.canShow(booking)) ...[
+            BookingRouteMapCard(booking: booking),
+            gap,
+          ],
           BookingDetailSummaryCard(
             bookingDetails: booking,
             isOTPSystemEnabled: isOTPSystemEnabled,
@@ -383,7 +442,7 @@ class _BookingDetailsState extends State<BookingDetails> {
                 : null,
             servicePrice: isCustomJobRequest ? _customJobService?.price : null,
           ),
-          const CustomSizedBox(height: 16),
+          gap,
           if (booking.hasSuggestedTime) ...[
             SuggestedTimeCard(
               booking: booking,
@@ -394,25 +453,20 @@ class _BookingDetailsState extends State<BookingDetails> {
                 } catch (_) {}
               },
             ),
-            const CustomSizedBox(height: 16),
+            gap,
           ],
           if (_customJobRatingPromptVisible) ...[
             _buildCustomJobRatingCard(),
-            const CustomSizedBox(height: 16),
-          ],
-          if (canTrackOrder) ...[
-            _buildTrackOrderMiniMap(),
-            const CustomSizedBox(height: 16),
+            gap,
           ],
           if (!isBookingAwaiting) ServiceStatusRow(bookingDetails: booking),
-
           if (!isCustomJobRequest) ...[
             BookingServicesCard(bookingDetails: booking),
-            const CustomSizedBox(height: 16),
+            gap,
           ],
           ServiceTeamCard(bookingDetails: booking),
           if (_hasCustomJobProviderNote()) ...[
-            const CustomSizedBox(height: 16),
+            gap,
             _buildCustomJobProviderNoteContainer(),
           ],
           // Newer bookings show each plate with its service instead.
@@ -420,19 +474,16 @@ class _BookingDetailsState extends State<BookingDetails> {
               !(booking.services ?? const []).any(
                 (final s) => s.units.any((final u) => u.plate.isNotEmpty),
               )) ...[
-            const CustomSizedBox(height: 16),
+            gap,
             _buildCarPlateSection(booking.carPlateNumber!),
           ],
-          if (hasRemarks) ...[
-            const CustomSizedBox(height: 16),
-            _buildRemarksSection(),
-          ],
+          if (hasRemarks) ...[gap, _buildRemarksSection()],
           if ((booking.workStartedProof?.isNotEmpty ?? false) ||
               (booking.workCompletedProof?.isNotEmpty ?? false)) ...[
-            const CustomSizedBox(height: 16),
+            gap,
             ServiceGalleryCard(bookingDetails: booking),
           ],
-          const CustomSizedBox(height: 16),
+          gap,
           PriceBreakdownCard(bookingDetails: booking),
         ],
       ),
@@ -531,43 +582,143 @@ class _BookingDetailsState extends State<BookingDetails> {
     );
   }
 
-  Widget _buildBookingDetailsShimmer() => const SingleChildScrollView(
-    padding: EdgeInsets.all(10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CustomShimmerLoadingContainer(
-          height: 80,
-          borderRadius: UiUtils.borderRadiusOf10,
-        ),
-        CustomSizedBox(height: 8),
-        CustomShimmerLoadingContainer(
-          height: 60,
-          borderRadius: UiUtils.borderRadiusOf10,
-        ),
-        CustomSizedBox(height: 8),
-        CustomShimmerLoadingContainer(
-          height: 120,
-          borderRadius: UiUtils.borderRadiusOf10,
-        ),
-        CustomSizedBox(height: 8),
-        CustomShimmerLoadingContainer(
-          height: 180,
-          borderRadius: UiUtils.borderRadiusOf10,
-        ),
-        CustomSizedBox(height: 8),
-        CustomShimmerLoadingContainer(
-          height: 150,
-          borderRadius: UiUtils.borderRadiusOf10,
-        ),
-        CustomSizedBox(height: 8),
-        CustomShimmerLoadingContainer(
-          height: 100,
-          borderRadius: UiUtils.borderRadiusOf10,
-        ),
-      ],
-    ),
-  );
+  /// Loading placeholder shaped like the real page: map, summary card, then
+  /// the Services, Service Provider and Invoice sections.
+  Widget _buildBookingDetailsShimmer() {
+    Widget bar(final double? w, final double h, [final double r = 6]) =>
+        CustomShimmerLoadingContainer(width: w, height: h, borderRadius: r);
+    Widget card(final Widget child) =>
+        BdCard(padding: EdgeInsets.zero, child: child);
+    Widget header() => Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: bdSoftBg(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      child: Row(
+        children: [bar(20, 20, 10), const SizedBox(width: 8), bar(120, 14)],
+      ),
+    );
+    Widget section(final Widget body) => card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header(),
+          Padding(padding: const EdgeInsets.all(12), child: body),
+        ],
+      ),
+    );
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        spacing: 12,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          bar(double.infinity, 170, 16),
+          card(
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      bar(20, 20, 10),
+                      const SizedBox(width: 8),
+                      bar(110, 12),
+                      const Spacer(),
+                      bar(80, 20, 8),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  bar(220, 14),
+                  const SizedBox(height: 12),
+                  Container(height: 1, color: context.colors.borderDefault),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            bar(50, 10),
+                            const SizedBox(height: 6),
+                            bar(100, 14),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            bar(50, 10),
+                            const SizedBox(height: 6),
+                            bar(80, 14),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          section(
+            Row(
+              children: [
+                bar(84, 64, 10),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      bar(130, 14),
+                      const SizedBox(height: 6),
+                      bar(80, 11),
+                      const SizedBox(height: 6),
+                      bar(50, 11),
+                    ],
+                  ),
+                ),
+                bar(64, 30, 8),
+              ],
+            ),
+          ),
+          section(
+            Row(
+              children: [
+                bar(60, 60, 30),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      bar(140, 14),
+                      const SizedBox(height: 6),
+                      bar(90, 11),
+                    ],
+                  ),
+                ),
+                bar(36, 36, 8),
+              ],
+            ),
+          ),
+          section(
+            Column(
+              spacing: 10,
+              children: [
+                for (int i = 0; i < 3; i++)
+                  Row(children: [bar(110, 12), const Spacer(), bar(60, 12)]),
+                bar(double.infinity, 44, 10),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   bool _hasCustomJobProviderNote() {
     final providerNote = _bookingDetails?.customJobRequest?.providerBidNote;

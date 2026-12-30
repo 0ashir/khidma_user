@@ -1,3 +1,4 @@
+import 'package:e_demand/ui/screens/homeScreen/widgets/homeHeader.dart';
 import 'package:e_demand/app/generalImports.dart';
 import 'package:flutter/material.dart';
 
@@ -17,11 +18,11 @@ class MyRequestSummaryCard extends StatelessWidget {
   /// Remaining time until the request expires, driven by the parent's timer.
   final Duration? timeLeft;
 
-  String _formatCountdown(final Duration d) {
+  String _formatCountdown(final BuildContext context, final Duration d) {
     final h = d.inHours.toString().padLeft(2, '0');
     final m = (d.inMinutes % 60).toString().padLeft(2, '0');
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return '$h:$m:$s Hrs Left';
+    return '$h:$m:$s ${homeText(context, 'hrsLeft', 'Hrs Left')}';
   }
 
   ({Color background, Color text}) _statusColors(
@@ -192,7 +193,7 @@ class MyRequestSummaryCard extends StatelessWidget {
                         ),
                         const CustomSizedBox(width: 4),
                         CustomText(
-                          _formatCountdown(timeLeft!),
+                          _formatCountdown(context, timeLeft!),
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: context.colors.textInfo,

@@ -21,6 +21,26 @@ abstract class AppAssets {
   static const String loginLogoDark = "$_brandingAssetsPath/app_logo.png";
 
   // bottom navigation assets
+  static const String kpHome =
+      "$_bottomNavigationAssetsPath/kp_home.svg";
+  static const String kpHomeActive =
+      "$_bottomNavigationAssetsPath/kp_home_active.svg";
+  static const String kpBooking =
+      "$_bottomNavigationAssetsPath/kp_booking.svg";
+  static const String kpBookingActive =
+      "$_bottomNavigationAssetsPath/kp_booking_active.svg";
+  static const String kpServices =
+      "$_bottomNavigationAssetsPath/kp_services.svg";
+  static const String kpServicesActive =
+      "$_bottomNavigationAssetsPath/kp_services_active.svg";
+  static const String kpChat =
+      "$_bottomNavigationAssetsPath/kp_chat.svg";
+  static const String kpChatActive =
+      "$_bottomNavigationAssetsPath/kp_chat_active.svg";
+  static const String kpProfile =
+      "$_bottomNavigationAssetsPath/kp_profile.svg";
+  static const String kpProfileActive =
+      "$_bottomNavigationAssetsPath/kp_profile_active.svg";
   static const String activeMyReq =
       "$_bottomNavigationAssetsPath/active_my_req.svg";
   static const String inactiveMyReq =

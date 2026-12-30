@@ -338,7 +338,10 @@ class _RescheduleServiceScreenState extends State<RescheduleServiceScreen> {
     return Row(
       children: [
         _buildMonthNavChip(
-          label: DateFormat('MMM').format(prevMonth),
+          label: DateFormat(
+            'MMM',
+            isArabicApp(context) ? 'ar' : 'en',
+          ).format(prevMonth),
           icon: Icons.chevron_left,
           iconFirst: true,
           enabled: _canGoPrevMonth,
@@ -346,7 +349,10 @@ class _RescheduleServiceScreenState extends State<RescheduleServiceScreen> {
         ),
         Expanded(
           child: CustomText(
-            DateFormat('MMM yyyy').format(_displayedMonth),
+            DateFormat(
+              'MMM yyyy',
+              isArabicApp(context) ? 'ar' : 'en',
+            ).format(_displayedMonth),
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: context.colors.textPrimary,
@@ -354,7 +360,10 @@ class _RescheduleServiceScreenState extends State<RescheduleServiceScreen> {
           ),
         ),
         _buildMonthNavChip(
-          label: DateFormat('MMM').format(nextMonth),
+          label: DateFormat(
+            'MMM',
+            isArabicApp(context) ? 'ar' : 'en',
+          ).format(nextMonth),
           icon: Icons.chevron_right,
           iconFirst: false,
           enabled: _canGoNextMonth,
@@ -371,7 +380,7 @@ class _RescheduleServiceScreenState extends State<RescheduleServiceScreen> {
           (final key) => Expanded(
             child: Center(
               child: CustomText(
-                key.translate(context: context).substring(0, 3),
+                key.translate(context: context).shortWeekday,
                 fontSize: 12,
                 color: context.colors.textPrimary,
               ),
